@@ -40,8 +40,8 @@ const FIELDS: Field[] = [
   {
     envName: 'ETSY_API_KEY',
     label: 'Etsy API key',
-    placeholder: 'ETSY_API_KEY',
-    hint: 'developers.etsy.com → your app → Keys. Enables live Etsy listings.',
+    placeholder: 'keystring:shared_secret',
+    hint: 'developers.etsy.com → Your Apps → your app → Keys. Etsy wants both values joined by a colon, e.g. 1aa2bb33c44d55eeeeee6fff:a1b2c3d4e5. You only need the key here — no OAuth token needed for public search.',
   },
   {
     envName: 'SCRAPINGBEE_API_KEY',

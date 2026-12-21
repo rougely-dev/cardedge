@@ -816,7 +816,7 @@ async function searchEbay(creds, query, options = {}) {
 }
 
 // src/lib/adapters/live/etsy.ts
-var SEARCH_URL = "https://openapi.etsy.com/v3/application/listing/search";
+var SEARCH_URL = "https://openapi.etsy.com/v3/application/listings/search";
 function etsyCredentialsFromEnv(env) {
   const apiKey = env.ETSY_API_KEY?.trim();
   if (!apiKey) return null;
@@ -848,7 +848,8 @@ async function searchEtsy(creds, query, options = {}) {
     keywords: query,
     limit: String(Math.min(options.limit ?? 50, 100)),
     sort_on: "created",
-    sort_order: "desc"
+    sort_order: "desc",
+    include_fields: "listing_id,title,description,price,url,shop,creation_timestamp,quantity"
   });
   if (options.minPrice !== void 0) params.set("min_price", String(options.minPrice));
   if (options.maxPrice !== void 0) params.set("max_price", String(options.maxPrice));

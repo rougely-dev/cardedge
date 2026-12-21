@@ -1,9 +1,10 @@
 import { RawListing } from '@/src/lib/adapters/types';
 import { Grading, MarketplaceId } from '@/src/types';
 
-const SEARCH_URL = 'https://openapi.etsy.com/v3/application/listing/search';
+const SEARCH_URL = 'https://openapi.etsy.com/v3/application/listings/search';
 
 export interface EtsyCredentials {
+  /** Etsy API key in `keystring:shared_secret` format, as the x-api-key header requires. */
   apiKey: string;
 }
 
@@ -66,6 +67,7 @@ export async function searchEtsy(
     limit: String(Math.min(options.limit ?? 50, 100)),
     sort_on: 'created',
     sort_order: 'desc',
+    include_fields: 'listing_id,title,description,price,url,shop,creation_timestamp,quantity',
   });
   if (options.minPrice !== undefined) params.set('min_price', String(options.minPrice));
   if (options.maxPrice !== undefined) params.set('max_price', String(options.maxPrice));
