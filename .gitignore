@@ -48,3 +48,4 @@ dist/
 # local tunnel landing page (URL changes every restart)
 public/cardedge-open.html
 public/cardedge-qr.svg
+public/cardedge-radar-help.png
