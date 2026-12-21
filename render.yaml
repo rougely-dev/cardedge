@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: cardedge-web
+    name: cardedge
     runtime: node
     plan: free
     region: oregon
