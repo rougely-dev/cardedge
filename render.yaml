@@ -34,3 +34,8 @@ services:
         sync: false
       - key: SCRAPINGBEE_API_KEY
         sync: false
+      # Optional: lets the in-app Connectors screen mirror saved keys into
+      # Render env vars so they survive a redeploy on the free (ephemeral
+      # disk) plan. Leave blank and keys are lost on redeploy.
+      - key: RENDER_API_KEY
+        sync: false
