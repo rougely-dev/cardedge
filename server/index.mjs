@@ -49,7 +49,7 @@ async function readBody(req) {
  * that a live deployment can swap over to real marketplace connectors.
  */
 async function handleApi(req, res, url) {
-  const { scanAll, marketplaceCatalogue, connectorStatus } = await import('./api/index.mjs');
+  const { scanAll, marketplaceCatalogue, connectorStatus, saveConnectorKeys } = await import('./api/index.mjs');
   const MARKETPLACES = marketplaceCatalogue();
 
   if (url.pathname === '/api/health') {
@@ -58,6 +58,19 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/connectors') {
+    if (req.method === 'POST') {
+      const raw = await readBody(req);
+      let body = {};
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        sendJson(res, 400, { error: 'Invalid JSON body' });
+        return true;
+      }
+      const saved = await saveConnectorKeys(body);
+      sendJson(res, 200, { connectors: connectorStatus(), saved: Object.keys(saved.saved ?? {}) });
+      return true;
+    }
     sendJson(res, 200, { connectors: connectorStatus() });
     return true;
   }

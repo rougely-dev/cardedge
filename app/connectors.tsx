@@ -1,0 +1,277 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { Check, ChevronLeft, CircleAlert, KeyRound, Loader } from 'lucide-react-native';
+import { colors, radius, spacing, typography } from '@/src/constants/theme';
+
+interface ConnectorState {
+  ebay: boolean;
+  etsy: boolean;
+  proxy: boolean;
+}
+
+const STATUS_LABELS: Record<keyof ConnectorState, string> = {
+  ebay: 'eBay — live eBay listings',
+  etsy: 'Etsy — live Etsy listings',
+  proxy: 'Proxy — Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot',
+};
+
+interface Field {
+  /** Env var name this input maps to. */
+  envName: string;
+  label: string;
+  placeholder: string;
+  hint: string;
+}
+
+const FIELDS: Field[] = [
+  {
+    envName: 'EBAY_CLIENT_ID',
+    label: 'eBay Client ID',
+    placeholder: 'eBay Client ID',
+    hint: 'developer.ebay.com → Production Keys. Needs a matching Client Secret below.',
+  },
+  {
+    envName: 'EBAY_CLIENT_SECRET',
+    label: 'eBay Client Secret',
+    placeholder: 'eBay Client Secret',
+    hint: 'developer.ebay.com → Production Keys. Both eBay fields are required to enable live eBay data.',
+  },
+  {
+    envName: 'ETSY_API_KEY',
+    label: 'Etsy API key',
+    placeholder: 'ETSY_API_KEY',
+    hint: 'developers.etsy.com → your app → Keys. Enables live Etsy listings.',
+  },
+  {
+    envName: 'SCRAPINGBEE_API_KEY',
+    label: 'ScrapingBee API key',
+    placeholder: 'SCRAPINGBEE_API_KEY',
+    hint: 'scrapingbee.com → free trial credits. Required for Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot and Facebook Groups — they block cloud servers.',
+  },
+  {
+    envName: 'NOVADA_API_KEY',
+    label: 'NOVADA API key',
+    placeholder: 'NOVADA_API_KEY',
+    hint: 'Alternative to ScrapingBee. Add the NOVADA_PROXY_URL below as well to use it.',
+  },
+  {
+    envName: 'NOVADA_PROXY_URL',
+    label: 'NOVADA proxy URL',
+    placeholder: 'http://user:pass@gate.novada.com:7000',
+    hint: 'The residential proxy endpoint from your NOVADA dashboard.',
+  },
+];
+
+export default function ConnectorsScreen() {
+  const router = useRouter();
+  const [state, setState] = useState<ConnectorState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/connectors');
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setState(data.connectors);
+    } catch {
+      setState(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const anyValue = Object.values(values).some((v) => v.trim().length > 0);
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/connectors', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Save failed');
+      setMessage('Saved. The server will use these on the next scan.');
+      setValues({});
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.body}>
+      <Stack.Screen options={{ title: 'Live data', headerShown: false }} />
+
+      <Pressable style={styles.backBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/sources'))}>
+        <ChevronLeft size={18} color={colors.text} />
+      </Pressable>
+
+      <Text style={styles.title}>Live data connectors</Text>
+      <Text style={styles.sub}>
+        CardEdge only shows real marketplace listings for sources that have a working connector. Add the keys
+        below and the matching sources switch from SAMPLE to LIVE automatically.
+      </Text>
+
+      {loading ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator size="small" color={colors.green} />
+          <Text style={styles.loadingText}>Checking connector status…</Text>
+        </View>
+      ) : state === null ? (
+        <View style={styles.warn}>
+          <CircleAlert size={15} color={colors.amber} />
+          <Text style={styles.warnText}>
+            Could not reach the server API. This screen only works on the deployed app, not in the local dev
+            client.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.statusList}>
+          {(['ebay', 'etsy', 'proxy'] as const).map((key) => (
+            <View key={key} style={styles.statusRow}>
+              <View style={[styles.dot, { backgroundColor: state[key] ? colors.green : colors.textFaint }]} />
+              <Text style={styles.statusLabel}>{STATUS_LABELS[key]}</Text>
+              <Text style={[styles.statusValue, { color: state[key] ? colors.green : colors.textFaint }]}>
+                {state[key] ? 'CONNECTED' : 'NOT SET'}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+<View style={styles.form}>
+          {FIELDS.map((field) => (
+            <View key={field.envName} style={styles.field}>
+              <Text style={styles.fieldLabel}>{field.label}</Text>
+              <Text style={styles.fieldEnv}>{field.envName}</Text>
+              <Text style={styles.fieldHint}>{field.hint}</Text>
+              <View style={styles.inputWrap}>
+                <KeyRound size={14} color={colors.textFaint} />
+                <TextInput
+                  value={values[field.envName] ?? ''}
+                  onChangeText={(v) => setValues((s) => ({ ...s, [field.envName]: v }))}
+                  placeholder={field.placeholder}
+                  placeholderTextColor={colors.textFaint}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={styles.input}
+                />
+              </View>
+            </View>
+          ))}
+
+
+        <Pressable
+          style={[styles.saveBtn, (!anyValue || saving) && styles.saveBtnDisabled]}
+          onPress={save}
+          disabled={!anyValue || saving}>
+          {saving ? (
+            <Loader size={16} color={colors.bg} />
+          ) : (
+            <Check size={16} color={colors.bg} />
+          )}
+          <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save and activate'}</Text>
+        </Pressable>
+
+        {message ? <Text style={styles.message}>{message}</Text> : null}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  body: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  title: { ...typography.h1, color: colors.text },
+  sub: { ...typography.small, color: colors.textMuted, marginTop: 6, lineHeight: 18 },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.lg },
+  loadingText: { ...typography.small, color: colors.textMuted },
+  warn: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    backgroundColor: '#3A2E12',
+    borderColor: '#5A4A1E',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+  },
+  warnText: { ...typography.small, color: colors.amber, flex: 1, lineHeight: 16 },
+  statusList: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+    gap: spacing.sm,
+  },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusLabel: { ...typography.body, color: colors.text, flex: 1 },
+  statusValue: { ...typography.tiny, fontWeight: '800' },
+  form: { marginTop: spacing.xl, gap: spacing.lg },
+  field: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    gap: 6,
+  },
+  fieldLabel: { ...typography.h3, color: colors.text, fontSize: 14 },
+  fieldEnv: { ...typography.small, color: colors.green, fontSize: 11 },
+  fieldHint: { ...typography.small, color: colors.textMuted, fontSize: 11, lineHeight: 15 },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    marginTop: 4,
+  },
+  input: {
+    flex: 1,
+    color: colors.text,
+    paddingVertical: 10,
+    fontSize: 13,
+  },
+  saveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.green,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.lg,
+  },
+  saveBtnDisabled: { opacity: 0.4 },
+  saveText: { color: '#052013', fontWeight: '800', fontSize: 15 },
+  message: { ...typography.small, color: colors.textMuted, textAlign: 'center' },
+});

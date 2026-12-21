@@ -33,6 +33,9 @@ bun-error.*
 .env*.local
 .env
 
+# runtime connector credentials
+.cardedge-credentials.json
+
 # typescript
 *.tsbuildinfo
 

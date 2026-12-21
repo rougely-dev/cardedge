@@ -1,5 +1,5 @@
 import { RawListing } from '@/src/lib/adapters/types';
-import { fetchMarketplaceHtml } from '@/src/lib/adapters/live/http';
+import { fetchMarketplaceHtml, ProxyConfig } from '@/src/lib/adapters/live/http';
 import { Grading, MarketplaceId } from '@/src/types';
 
 export interface ScrapeTarget {
@@ -201,10 +201,10 @@ function absoluteUrl(path: string | undefined, pageUrl: string): string {
 export async function scrapeTarget(
   target: ScrapeTarget,
   query: string,
-  options: { limit?: number } = {}
+  options: { limit?: number; proxy?: ProxyConfig } = {}
 ): Promise<RawListing[]> {
   const url = target.searchUrl(query);
-  const html = await fetchMarketplaceHtml(url, { render: true });
+  const html = await fetchMarketplaceHtml(url, { render: true, proxy: options.proxy });
   const payloads = target.parse(html, target);
   const limit = options.limit ?? 40;
 

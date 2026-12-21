@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Check, Store } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { Check, Plug, Store } from 'lucide-react-native';
 import SourceBadge from '@/src/components/SourceBadge';
 import { Pill } from '@/src/components/ui';
 import { CASUAL_MARKETPLACES, HOBBY_MARKETPLACES, MARKETPLACES } from '@/src/constants/marketplaces';
@@ -11,6 +12,7 @@ import { Marketplace } from '@/src/types';
 type Preset = 'all' | 'casual' | 'hobby';
 
 export default function SourcesScreen() {
+  const router = useRouter();
   const enabled = useAppStore((s) => s.enabled);
   const toggleMarketplace = useAppStore((s) => s.toggleMarketplace);
   const enableAll = useAppStore((s) => s.enableAll);
@@ -112,6 +114,11 @@ export default function SourcesScreen() {
               </Text>
             </View>
 
+            <Pressable style={styles.connectBtn} onPress={() => router.push('/connectors')}>
+              <Plug size={15} color={colors.green} />
+              <Text style={styles.connectText}>Live data connectors</Text>
+            </Pressable>
+
             <View style={styles.guide}>
               <Text style={styles.guideTitle}>Turn on live data</Text>
               <Text style={styles.guideStep}>
@@ -170,6 +177,20 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   noteText: { ...typography.small, color: colors.textMuted, fontSize: 11, flex: 1, lineHeight: 16 },
+  connectBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.greenSoft,
+    borderColor: colors.greenBorder,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    alignSelf: 'flex-start',
+  },
+  connectText: { ...typography.body, color: colors.green, fontWeight: '700', fontSize: 13 },
   guide: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,

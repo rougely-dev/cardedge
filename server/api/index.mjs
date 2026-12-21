@@ -886,16 +886,8 @@ async function searchEtsy(creds, query, options = {}) {
 
 // src/lib/adapters/live/http.ts
 var BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
-function proxyConfigFromEnv(env = process.env) {
-  const novadaKey = env.NOVADA_API_KEY?.trim();
-  const novadaProxy = env.NOVADA_PROXY_URL?.trim();
-  if (novadaKey && novadaProxy) return { provider: "novada", apiKey: novadaKey, proxyUrl: novadaProxy };
-  const beeKey = env.SCRAPINGBEE_API_KEY?.trim();
-  if (beeKey) return { provider: "scrapingbee", apiKey: beeKey };
-  return { provider: "none" };
-}
 async function fetchMarketplaceHtml(url, options = {}) {
-  const config = proxyConfigFromEnv();
+  const config = options.proxy ?? { provider: "none" };
   const timeoutMs = options.timeoutMs ?? 2e4;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -921,9 +913,7 @@ async function fetchMarketplaceHtml(url, options = {}) {
       const proxy = new URL(config.proxyUrl);
       target.username = proxy.username;
       target.password = proxy.password;
-      if (config.apiKey) {
-        target.searchParams.set("api_key", config.apiKey);
-      }
+      if (config.apiKey) target.searchParams.set("api_key", config.apiKey);
       const res2 = await fetch(target.toString(), { headers, signal: controller.signal });
       if (!res2.ok) throw new Error(`Proxy returned ${res2.status}`);
       return await res2.text();
@@ -934,9 +924,6 @@ async function fetchMarketplaceHtml(url, options = {}) {
   } finally {
     clearTimeout(timer);
   }
-}
-function isProxyConfigured() {
-  return proxyConfigFromEnv().provider !== "none";
 }
 
 // src/lib/adapters/live/scrape.ts
@@ -1084,7 +1071,7 @@ function absoluteUrl(path, pageUrl) {
 }
 async function scrapeTarget(target, query, options = {}) {
   const url = target.searchUrl(query);
-  const html = await fetchMarketplaceHtml(url, { render: true });
+  const html = await fetchMarketplaceHtml(url, { render: true, proxy: options.proxy });
   const payloads = target.parse(html, target);
   const limit = options.limit ?? 40;
   return payloads.slice(0, limit).map((p, index) => {
@@ -1162,6 +1149,90 @@ function targetFor(id) {
   return SCRAPE_TARGETS.find((t) => t.id === id);
 }
 
+// src/server/credentials.ts
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+var ALLOWED = /* @__PURE__ */ new Set([
+  "EBAY_CLIENT_ID",
+  "EBAY_CLIENT_SECRET",
+  "ETSY_API_KEY",
+  "SCRAPINGBEE_API_KEY",
+  "NOVADA_API_KEY",
+  "NOVADA_PROXY_URL"
+]);
+var FILE = process.env.CREDENTIALS_FILE ?? join(process.cwd(), ".cardedge-credentials.json");
+function read() {
+  try {
+    if (!existsSync(FILE)) return {};
+    const parsed = JSON.parse(readFileSync(FILE, "utf8"));
+    return parsed ?? {};
+  } catch {
+    return {};
+  }
+}
+function write(keys) {
+  try {
+    mkdirSync(dirname(FILE), { recursive: true });
+    writeFileSync(FILE, JSON.stringify(keys, null, 2), { mode: 384 });
+  } catch {
+  }
+}
+function saveKeys(input) {
+  const current = read();
+  const next = { ...current };
+  for (const [key, value] of Object.entries(input)) {
+    if (!ALLOWED.has(key)) continue;
+    const trimmed = value?.trim();
+    if (!trimmed) continue;
+    next[key] = trimmed;
+  }
+  write(next);
+  return next;
+}
+function resolveKey(key) {
+  const stored = read()[key];
+  if (stored?.trim()) return stored.trim();
+  const fromEnv = process.env[key]?.trim();
+  return fromEnv?.length ? fromEnv : void 0;
+}
+
+// src/server/renderSync.ts
+var RENDER_API = "https://api.render.com/v1";
+function renderSyncConfig() {
+  const apiKey = process.env.RENDER_API_KEY?.trim();
+  const serviceId = process.env.RENDER_SERVICE_ID?.trim();
+  if (!apiKey || !serviceId) return null;
+  return { apiKey, serviceId };
+}
+async function syncKeysToRender(keys) {
+  const config = renderSyncConfig();
+  if (!config) return [];
+  const listRes = await fetch(`${RENDER_API}/services/${config.serviceId}/env-vars`, {
+    headers: { accept: "application/json", authorization: `Bearer ${config.apiKey}` }
+  });
+  if (!listRes.ok) throw new Error(`Render env list failed (${listRes.status})`);
+  const existing = await listRes.json();
+  const existingMap = new Map(existing.map((v) => [v.key, v.value ?? ""]));
+  const payload = Object.entries(keys).map(([key, value]) => {
+    const current = existingMap.get(key);
+    if (current === value) return { key, value };
+    return { key, value, ...current === void 0 ? {} : {} };
+  });
+  const putRes = await fetch(`${RENDER_API}/services/${config.serviceId}/env-vars`, {
+    method: "PUT",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      authorization: `Bearer ${config.apiKey}`
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!putRes.ok) {
+    throw new Error(`Render env update failed (${putRes.status}): ${await putRes.text()}`);
+  }
+  return payload.map((p) => p.key);
+}
+
 // src/server/entry.ts
 function matchListing(listing) {
   const match = identifyCard({
@@ -1204,8 +1275,12 @@ async function scanAll(marketplaceIds, query = "") {
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id)) : [...allowed];
   const started = Date.now();
   const env = process.env;
-  const ebayCreds = ebayCredentialsFromEnv(env);
-  const etsyCreds = etsyCredentialsFromEnv(env);
+  const ebayId = resolveKey("EBAY_CLIENT_ID");
+  const ebaySecret = resolveKey("EBAY_CLIENT_SECRET");
+  const ebayCreds = ebayId && ebaySecret ? { clientId: ebayId, clientSecret: ebaySecret } : ebayCredentialsFromEnv(env);
+  const etsyKey = resolveKey("ETSY_API_KEY");
+  const etsyCreds = etsyKey ? { apiKey: etsyKey } : etsyCredentialsFromEnv(env);
+  const proxy = proxyConfig();
   const listings = [];
   const liveMarketplaces = /* @__PURE__ */ new Set();
   const runLive = async (marketplace, search) => {
@@ -1234,11 +1309,11 @@ async function scanAll(marketplaceIds, query = "") {
   if (etsyCreds && ids.includes("etsy")) {
     await runLive("etsy", (term) => searchEtsy(etsyCreds, term, { limit: 30 }));
   }
-  if (isProxyConfigured()) {
+  if (proxy.provider !== "none") {
     for (const id of ids) {
       const target = targetFor(id);
       if (!target || liveMarketplaces.has(id)) continue;
-      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30 }));
+      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30, proxy }));
     }
   }
   const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)).filter(
@@ -1261,12 +1336,28 @@ async function scanAll(marketplaceIds, query = "") {
   };
 }
 function connectorStatus() {
-  const env = process.env;
   return {
-    ebay: Boolean(ebayCredentialsFromEnv(env)),
-    etsy: Boolean(etsyCredentialsFromEnv(env)),
-    proxy: isProxyConfigured()
+    ebay: Boolean(resolveKey("EBAY_CLIENT_ID") && resolveKey("EBAY_CLIENT_SECRET")),
+    etsy: Boolean(resolveKey("ETSY_API_KEY")),
+    proxy: proxyConfig().provider !== "none"
   };
+}
+async function saveConnectorKeys(input) {
+  const saved = saveKeys(input);
+  let synced = [];
+  try {
+    synced = await syncKeysToRender(saved);
+  } catch {
+  }
+  return { saved, synced };
+}
+function proxyConfig() {
+  const novadaKey = resolveKey("NOVADA_API_KEY");
+  const novadaProxy = resolveKey("NOVADA_PROXY_URL");
+  if (novadaKey && novadaProxy) return { provider: "novada", apiKey: novadaKey, proxyUrl: novadaProxy };
+  const beeKey = resolveKey("SCRAPINGBEE_API_KEY");
+  if (beeKey) return { provider: "scrapingbee", apiKey: beeKey };
+  return { provider: "none" };
 }
 function marketplaceCatalogue() {
   return MARKETPLACES.map((m) => ({
@@ -1300,5 +1391,7 @@ export {
   compCatalogue,
   connectorStatus,
   marketplaceCatalogue,
+  proxyConfig,
+  saveConnectorKeys,
   scanAll
 };

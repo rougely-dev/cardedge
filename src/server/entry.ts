@@ -6,9 +6,11 @@ import { scoreListing } from '@/src/lib/roi';
 import { matchesTokens } from '@/src/lib/normalize';
 import { ebayCredentialsFromEnv, searchEbay } from '@/src/lib/adapters/live/ebay';
 import { etsyCredentialsFromEnv, searchEtsy } from '@/src/lib/adapters/live/etsy';
-import { isProxyConfigured } from '@/src/lib/adapters/live/http';
+import { ProxyConfig } from '@/src/lib/adapters/live/http';
 import { scrapeTarget } from '@/src/lib/adapters/live/scrape';
 import { targetFor } from '@/src/lib/adapters/live/targets';
+import { resolveKey, saveKeys } from '@/src/server/credentials';
+import { syncKeysToRender } from '@/src/server/renderSync';
 import { RawListing } from '@/src/lib/adapters/types';
 import { Listing } from '@/src/types';
 
@@ -61,8 +63,18 @@ export async function scanAll(marketplaceIds: string[], query = '') {
 
   const started = Date.now();
   const env = process.env as Record<string, string | undefined>;
-  const ebayCreds = ebayCredentialsFromEnv(env);
-  const etsyCreds = etsyCredentialsFromEnv(env);
+
+  const ebayId = resolveKey('EBAY_CLIENT_ID');
+  const ebaySecret = resolveKey('EBAY_CLIENT_SECRET');
+  const ebayCreds =
+    ebayId && ebaySecret
+      ? { clientId: ebayId, clientSecret: ebaySecret }
+      : ebayCredentialsFromEnv(env);
+
+  const etsyKey = resolveKey('ETSY_API_KEY');
+  const etsyCreds = etsyKey ? { apiKey: etsyKey } : etsyCredentialsFromEnv(env);
+
+  const proxy = proxyConfig();
 
   const listings: Listing[] = [];
   const liveMarketplaces = new Set<string>();
@@ -103,11 +115,11 @@ export async function scanAll(marketplaceIds: string[], query = '') {
   }
 
   // Consumer marketplaces need a residential proxy to answer cloud servers.
-  if (isProxyConfigured()) {
+  if (proxy.provider !== 'none') {
     for (const id of ids) {
       const target = targetFor(id);
       if (!target || liveMarketplaces.has(id)) continue;
-      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30 }));
+      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30, proxy }));
     }
   }
 
@@ -137,12 +149,35 @@ export async function scanAll(marketplaceIds: string[], query = '') {
 }
 
 export function connectorStatus() {
-  const env = process.env as Record<string, string | undefined>;
   return {
-    ebay: Boolean(ebayCredentialsFromEnv(env)),
-    etsy: Boolean(etsyCredentialsFromEnv(env)),
-    proxy: isProxyConfigured(),
+    ebay: Boolean(resolveKey('EBAY_CLIENT_ID') && resolveKey('EBAY_CLIENT_SECRET')),
+    etsy: Boolean(resolveKey('ETSY_API_KEY')),
+    proxy: proxyConfig().provider !== 'none',
   };
+}
+
+/** Saves connector keys to the runtime credential store and mirrors them to Render env vars when possible. */
+export async function saveConnectorKeys(input: Record<string, string | undefined>) {
+  const saved = saveKeys(input);
+  let synced: string[] = [];
+  try {
+    synced = await syncKeysToRender(saved as Record<string, string>);
+  } catch {
+    // Render sync is best-effort; the runtime file still works for this instance.
+  }
+  return { saved, synced };
+}
+
+/** Proxy settings from the runtime credential store, falling back to env vars. */
+export function proxyConfig(): ProxyConfig {
+  const novadaKey = resolveKey('NOVADA_API_KEY');
+  const novadaProxy = resolveKey('NOVADA_PROXY_URL');
+  if (novadaKey && novadaProxy) return { provider: 'novada', apiKey: novadaKey, proxyUrl: novadaProxy };
+
+  const beeKey = resolveKey('SCRAPINGBEE_API_KEY');
+  if (beeKey) return { provider: 'scrapingbee', apiKey: beeKey };
+
+  return { provider: 'none' };
 }
 
 export function marketplaceCatalogue() {

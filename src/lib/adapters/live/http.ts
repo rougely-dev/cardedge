@@ -2,12 +2,11 @@
  * HTTP layer for marketplace connectors.
  *
  * Consumer marketplaces (Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot,
- * Facebook Marketplace, Etsy storefronts) sit behind Cloudflare/Akamai and
- * return 403 to any request from a cloud datacenter IP — including Render's
- * free tier. To reach them we send the request through a scraping proxy with
- * residential IPs.
+ * Facebook Marketplace) sit behind Cloudflare/Akamai and return 403 to any
+ * request from a cloud datacenter IP — including Render's free tier. To reach
+ * them we send the request through a scraping proxy with residential IPs.
  *
- * Supported proxy providers (set whichever one you have in the environment):
+ * Supported proxy providers (set whichever one you have available):
  *   NOVADA_API_KEY + NOVADA_PROXY_URL  — residential proxy endpoint
  *   SCRAPINGBEE_API_KEY               — ScrapingBee render/proxy API
  *
@@ -24,22 +23,13 @@ export interface ProxyConfig {
   proxyUrl?: string;
 }
 
-export function proxyConfigFromEnv(env: Record<string, string | undefined> = process.env as never): ProxyConfig {
-  const novadaKey = env.NOVADA_API_KEY?.trim();
-  const novadaProxy = env.NOVADA_PROXY_URL?.trim();
-  if (novadaKey && novadaProxy) return { provider: 'novada', apiKey: novadaKey, proxyUrl: novadaProxy };
-
-  const beeKey = env.SCRAPINGBEE_API_KEY?.trim();
-  if (beeKey) return { provider: 'scrapingbee', apiKey: beeKey };
-
-  return { provider: 'none' };
-}
-
 export interface FetchOptions {
   headers?: Record<string, string>;
   /** ScrapingBee renders the page in a real browser before returning it. */
   render?: boolean;
   timeoutMs?: number;
+  /** Proxy settings resolved by the caller (server side only). */
+  proxy?: ProxyConfig;
 }
 
 /**
@@ -47,7 +37,7 @@ export interface FetchOptions {
  * proxy. Returns the raw HTML for the caller to parse.
  */
 export async function fetchMarketplaceHtml(url: string, options: FetchOptions = {}): Promise<string> {
-  const config = proxyConfigFromEnv();
+  const config = options.proxy ?? { provider: 'none' };
   const timeoutMs = options.timeoutMs ?? 20000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -76,9 +66,7 @@ export async function fetchMarketplaceHtml(url: string, options: FetchOptions = 
       const proxy = new URL(config.proxyUrl!);
       target.username = proxy.username;
       target.password = proxy.password;
-      if (config.apiKey) {
-        target.searchParams.set('api_key', config.apiKey);
-      }
+      if (config.apiKey) target.searchParams.set('api_key', config.apiKey);
       const res = await fetch(target.toString(), { headers, signal: controller.signal });
       if (!res.ok) throw new Error(`Proxy returned ${res.status}`);
       return await res.text();
@@ -90,8 +78,4 @@ export async function fetchMarketplaceHtml(url: string, options: FetchOptions = 
   } finally {
     clearTimeout(timer);
   }
-}
-
-export function isProxyConfigured(): boolean {
-  return proxyConfigFromEnv().provider !== 'none';
 }
