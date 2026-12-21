@@ -27,7 +27,6 @@ export function BrandBanner({ width, style }: { width?: number; style?: ViewStyl
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   logoWrap: {
     overflow: 'hidden',
@@ -37,6 +36,8 @@ const styles = StyleSheet.create({
   },
   bannerWrap: {
     alignSelf: 'stretch',
+    width: '100%',
+    aspectRatio: 1493 / 640,
     borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: 1,
@@ -44,7 +45,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgElevated,
   },
   banner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     width: '100%',
-    aspectRatio: 1493 / 640,
+    height: '100%',
   },
 });
