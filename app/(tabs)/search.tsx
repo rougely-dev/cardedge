@@ -113,7 +113,7 @@ export default function SearchScreen() {
 
         {photoResult ? (
           <View style={styles.photoResult}>
-            <Sparkles size={15} color={colors.green} />
+            <Sparkles size={15} color={colors.accent} />
             <View style={styles.flex}>
               <Text style={styles.photoTitle}>{photoResult.title}</Text>
               <Text style={styles.photoMeta}>
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: radius.md,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -207,8 +207,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.greenSoft,
-    borderColor: colors.greenBorder,
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accentBorder,
     borderWidth: 1,
     borderRadius: radius.md,
     padding: spacing.md,
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.greenBorder,
+    borderColor: colors.accentBorder,
   },
-  saveText: { ...typography.small, color: colors.green },
+  saveText: { ...typography.small, color: colors.accent },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
 });

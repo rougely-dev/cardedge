@@ -9,7 +9,7 @@ import { gradeLabel, roiTier } from '@/src/lib/roi';
 import { ScoredListing } from '@/src/types';
 
 const TIER_COLOR: Record<string, string> = {
-  hot: colors.green,
+  hot: colors.accent,
   strong: '#7BE8A6',
   solid: colors.amber,
   thin: colors.textMuted,
@@ -74,7 +74,7 @@ export default function OpportunityCard({
           onPress={onWatch}
           style={styles.watchBtn}
           accessibilityLabel="Toggle watchlist">
-          <Bookmark size={18} color={watched ? colors.green : colors.textFaint} fill={watched ? colors.green : 'transparent'} />
+          <Bookmark size={18} color={watched ? colors.accent : colors.textFaint} fill={watched ? colors.accent : 'transparent'} />
         </Pressable>
       </View>
 
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -9,17 +9,17 @@
     "splash": {
       "image": "./assets/images/logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0A0C10"
+      "backgroundColor": "#07080A"
     },
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0C10",
+    "backgroundColor": "#07080A",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0C10"
+        "backgroundColor": "#07080A"
       }
     },
     "web": {
@@ -29,8 +29,8 @@
       "name": "CardEdge — High-ROI Sports Card Radar",
       "shortName": "CardEdge",
       "description": "Finds the highest-ROI sports cards listed across secondary marketplaces.",
-      "themeColor": "#0A0C10",
-      "backgroundColor": "#0A0C10"
+      "themeColor": "#07080A",
+      "backgroundColor": "#07080A"
     },
     "plugins": [
       "expo-router",

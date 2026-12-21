@@ -97,7 +97,7 @@ export default function ListingDetailScreen() {
         </View>
       </View>
 
-      <View style={[styles.roiCard, tier === 'hot' && { borderColor: colors.green }]}>
+      <View style={[styles.roiCard, tier === 'hot' && { borderColor: colors.accent }]}>
         <View style={styles.roiRow}>
           <View style={styles.flex}>
             <Text style={styles.roiBig}>+{listing.roiPct.toFixed(0)}%</Text>
@@ -171,7 +171,7 @@ export default function ListingDetailScreen() {
         </View>
         {listing.matchReasons.map((r) => (
           <View key={r} style={styles.reasonRow}>
-            <ShieldCheck size={13} color={colors.green} />
+            <ShieldCheck size={13} color={colors.accent} />
             <Text style={styles.reasonText}>{r}</Text>
           </View>
         ))}
@@ -207,8 +207,8 @@ export default function ListingDetailScreen() {
           </Text>
         </Pressable>
         <Pressable style={styles.secondaryBtn} onPress={() => toggleWatch(listing.cardId)}>
-          <Bookmark size={16} color={watched ? colors.green : colors.text} fill={watched ? colors.green : 'none'} />
-          <Text style={[styles.secondaryText, watched && { color: colors.green }]}>
+          <Bookmark size={16} color={watched ? colors.accent : colors.text} fill={watched ? colors.accent : 'none'} />
+          <Text style={[styles.secondaryText, watched && { color: colors.accent }]}>
             {watched ? 'Watching' : 'Watch card'}
           </Text>
         </Pressable>
@@ -235,7 +235,7 @@ export default function ListingDetailScreen() {
 function Comp({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <View style={styles.comp}>
-      <Text style={[styles.compValue, accent && { color: colors.green }]}>{value}</Text>
+      <Text style={[styles.compValue, accent && { color: colors.accent }]}>{value}</Text>
       <Text style={styles.compLabel}>{label}</Text>
     </View>
   );
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     borderRadius: radius.pill,
     paddingVertical: spacing.lg,
   },
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
     borderRadius: radius.pill,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
   },
   applyText: { color: '#052013', fontWeight: '800' },
 });

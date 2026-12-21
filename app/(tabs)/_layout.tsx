@@ -13,7 +13,7 @@ export default function TabLayout() {
           borderTopColor: colors.border,
           borderTopWidth: 1,
         },
-        tabBarActiveTintColor: colors.green,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textFaint,
         tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
       }}>

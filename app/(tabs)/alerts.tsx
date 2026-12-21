@@ -149,11 +149,11 @@ export default function AlertsScreen() {
         }
         renderItem={({ item }) => (
           <View style={styles.alertRow}>
-            <View style={[styles.alertIcon, item.enabled && { backgroundColor: colors.greenSoft }]}>
+            <View style={[styles.alertIcon, item.enabled && { backgroundColor: colors.accentSoft }]}>
               {item.channel === 'push' ? (
-                <Bell size={16} color={item.enabled ? colors.green : colors.textFaint} />
+                <Bell size={16} color={item.enabled ? colors.accent : colors.textFaint} />
               ) : (
-                <Mail size={16} color={item.enabled ? colors.green : colors.textFaint} />
+                <Mail size={16} color={item.enabled ? colors.accent : colors.textFaint} />
               )}
             </View>
             <View style={styles.flex}>
@@ -165,7 +165,7 @@ export default function AlertsScreen() {
             <Switch
               value={item.enabled}
               onValueChange={() => toggleAlert(item.id)}
-              trackColor={{ true: colors.green, false: colors.borderStrong }}
+              trackColor={{ true: colors.accent, false: colors.borderStrong }}
               thumbColor={colors.bg}
             />
             <Pressable onPress={() => removeAlert(item.id)} hitSlop={8}>
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  roiChipActive: { backgroundColor: colors.green, borderColor: colors.green },
+  roiChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   roiText: { ...typography.small, color: colors.textMuted },
   roiTextActive: { color: '#052013' },
   channelRow: { flexDirection: 'row', gap: spacing.sm },
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  channelActive: { backgroundColor: colors.green, borderColor: colors.green },
+  channelActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   channelText: { ...typography.small, color: colors.textMuted },
   channelTextActive: { color: '#052013' },
   createBtn: {
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     borderRadius: radius.pill,
     paddingVertical: spacing.md,
     marginTop: spacing.xs,
@@ -267,9 +267,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.greenBorder,
+    borderColor: colors.accentBorder,
   },
-  quickBtnText: { ...typography.small, color: colors.green },
+  quickBtnText: { ...typography.small, color: colors.accent },
   listLabel: { ...typography.tiny, color: colors.textFaint, marginBottom: spacing.sm, marginTop: spacing.sm },
   alertRow: {
     flexDirection: 'row',

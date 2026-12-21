@@ -129,7 +129,7 @@ export default function ConnectorsScreen() {
 
       {loading ? (
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color={colors.green} />
+          <ActivityIndicator size="small" color={colors.accent} />
           <Text style={styles.loadingText}>Checking connector status…</Text>
         </View>
       ) : state === null ? (
@@ -280,19 +280,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.greenBorder,
+    borderColor: colors.accentBorder,
     padding: spacing.md,
     marginTop: spacing.lg,
     gap: 8,
   },
-  localTitle: { ...typography.h3, color: colors.green, fontSize: 14 },
+  localTitle: { ...typography.h3, color: colors.accent, fontSize: 14 },
   localText: { ...typography.small, color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
   localNote: { ...typography.small, color: colors.textFaint, fontSize: 10.5, lineHeight: 15, marginTop: 4 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   stepNum: {
     ...typography.tiny,
     color: colors.bg,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     width: 16,
     height: 16,
     borderRadius: 8,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fieldLabel: { ...typography.h3, color: colors.text, fontSize: 14 },
-  fieldEnv: { ...typography.small, color: colors.green, fontSize: 11 },
+  fieldEnv: { ...typography.small, color: colors.accent, fontSize: 11 },
   fieldHint: { ...typography.small, color: colors.textMuted, fontSize: 11, lineHeight: 15 },
   inputWrap: {
     flexDirection: 'row',
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     borderRadius: radius.pill,
     paddingVertical: spacing.lg,
   },

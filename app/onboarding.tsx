@@ -38,7 +38,7 @@ export default function OnboardingScreen() {
         {STEPS.map((s, i) => (
           <View
             key={s.key}
-            style={[styles.progressBar, i <= step && { backgroundColor: colors.green }]}
+            style={[styles.progressBar, i <= step && { backgroundColor: colors.accent }]}
           />
         ))}
       </View>
@@ -61,7 +61,7 @@ export default function OnboardingScreen() {
                 'ROI ranked after platform fees and shipping',
               ].map((b) => (
                 <View key={b} style={styles.bullet}>
-                  <Check size={14} color={colors.green} />
+                  <Check size={14} color={colors.accent} />
                   <Text style={styles.bulletText}>{b}</Text>
                 </View>
               ))}
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
   },
-  sourceRowOn: { borderColor: colors.greenBorder, backgroundColor: colors.surfaceAlt },
+  sourceRowOn: { borderColor: colors.accentBorder, backgroundColor: colors.surfaceAlt },
   check: {
     width: 22,
     height: 22,
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkOn: { backgroundColor: colors.green, borderColor: colors.green },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   sourceName: { ...typography.body, color: colors.text, flex: 1 },
   sourceNameOff: { color: colors.textFaint },
   sourceMeta: { ...typography.small, color: colors.textFaint, fontSize: 10.5 },
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  roiChipActive: { backgroundColor: colors.green, borderColor: colors.green },
+  roiChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   roiText: { ...typography.small, color: colors.textMuted },
   roiTextActive: { color: '#052013' },
   footer: { padding: spacing.lg, gap: spacing.sm },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     borderRadius: radius.pill,
     paddingVertical: spacing.lg,
   },

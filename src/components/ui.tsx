@@ -83,7 +83,7 @@ export function Skeleton({ height = 16, width = '100%', style }: { height?: numb
 export function Loader({ label }: { label?: string }) {
   return (
     <View style={styles.loader}>
-      <ActivityIndicator color={colors.green} />
+      <ActivityIndicator color={colors.accent} />
       {label ? <Text style={styles.loaderText}>{label}</Text> : null}
     </View>
   );
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
   },
   emptyActionText: { color: '#052013', fontWeight: '800', fontSize: 14 },
   skeleton: { backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, opacity: 0.6 },

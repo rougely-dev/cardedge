@@ -150,7 +150,7 @@ export default function FiltersScreen() {
           <Switch
             value={filters.onlyFreeShipping}
             onValueChange={(v) => setFilter('onlyFreeShipping', v)}
-            trackColor={{ true: colors.green, false: colors.borderStrong }}
+            trackColor={{ true: colors.accent, false: colors.borderStrong }}
             thumbColor={colors.bg}
           />
         </View>
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  roiChipActive: { backgroundColor: colors.green, borderColor: colors.green },
+  roiChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   roiText: { ...typography.small, color: colors.textMuted },
   roiTextActive: { color: '#052013' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
   },
-  segActive: { backgroundColor: colors.green, borderColor: colors.green },
+  segActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   segText: { ...typography.small, color: colors.textMuted },
   segTextActive: { color: '#052013' },
   sportRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
   },
   applyText: { color: '#052013', fontWeight: '800', fontSize: 15 },
 });

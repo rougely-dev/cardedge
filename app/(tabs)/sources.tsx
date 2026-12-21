@@ -56,8 +56,8 @@ export default function SourcesScreen() {
             <Text style={[styles.name, !on && styles.nameOff]}>{item.name}</Text>
             <Pill
               label={item.category.toUpperCase()}
-              color={item.hobbyPlatform ? colors.purple : colors.green}
-              bg={item.hobbyPlatform ? '#241C3D' : colors.greenSoft}
+              color={item.hobbyPlatform ? colors.purple : colors.silver}
+              bg={item.hobbyPlatform ? '#241C3D' : colors.surfaceAlt}
               compact
             />
             <Pill
@@ -111,7 +111,7 @@ export default function SourcesScreen() {
             </View>
 
             <View style={styles.note}>
-              <Store size={15} color={colors.green} />
+              <Store size={15} color={colors.accent} />
               <Text style={styles.noteText}>
                 Sources marked LIVE pull real listings from a marketplace API. Sources marked SAMPLE use the
                 bundled demonstration dataset until a connector with API credentials is configured.
@@ -119,7 +119,7 @@ export default function SourcesScreen() {
             </View>
 
             <Pressable style={styles.connectBtn} onPress={() => router.push('/connectors')}>
-              <Plug size={15} color={colors.green} />
+              <Plug size={15} color={colors.accent} />
               <Text style={styles.connectText}>Live data connectors</Text>
             </Pressable>
 
@@ -174,8 +174,8 @@ const styles = StyleSheet.create({
   note: {
     flexDirection: 'row',
     gap: spacing.sm,
-    backgroundColor: colors.greenSoft,
-    borderColor: colors.greenBorder,
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accentBorder,
     borderWidth: 1,
     borderRadius: radius.md,
     padding: spacing.md,
@@ -186,8 +186,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.greenSoft,
-    borderColor: colors.greenBorder,
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accentBorder,
     borderWidth: 1,
     borderRadius: radius.pill,
     paddingVertical: spacing.md,
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     alignSelf: 'flex-start',
   },
-  connectText: { ...typography.body, color: colors.green, fontWeight: '700', fontSize: 13 },
+  connectText: { ...typography.body, color: colors.accent, fontWeight: '700', fontSize: 13 },
   guide: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkOn: { backgroundColor: colors.green, borderColor: colors.green },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { ...typography.h3, color: colors.text, fontSize: 14 },
   nameOff: { color: colors.textFaint },

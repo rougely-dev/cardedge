@@ -109,7 +109,7 @@ export default function OpportunityFeed() {
         renderItem={renderItem}
         contentContainerStyle={styles.list}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
         }
         ListHeaderComponent={
           <View>
@@ -160,7 +160,7 @@ export default function OpportunityFeed() {
 
               {scan.status === 'scanning' ? (
                 <View style={styles.scanBanner}>
-                  <ActivityIndicator size="small" color={colors.green} />
+                  <ActivityIndicator size="small" color={colors.accent} />
                   <Text style={styles.scanText}>
                     Scanning {scan.active ? MARKETPLACE_MAP[scan.active].name : 'marketplaces'}…{' '}
                     {scan.scanned.length}/{enabled.length}
@@ -257,7 +257,7 @@ function labelFor(id: string): string {
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <View style={styles.stat}>
-      <Text style={[styles.statValue, accent && { color: colors.green }]}>{value}</Text>
+      <Text style={[styles.statValue, accent && { color: colors.accent }]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.green,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -293,23 +293,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.greenBorder,
+    borderColor: colors.accentBorder,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  scanText: { ...typography.small, color: colors.green, flex: 1 },
+  scanText: { ...typography.small, color: colors.accent, flex: 1 },
   hero: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.greenBorder,
+    borderColor: colors.accentBorder,
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
-  heroLabel: { ...typography.tiny, color: colors.green },
+  heroLabel: { ...typography.tiny, color: colors.accent },
   heroTitle: { ...typography.h2, color: colors.text, marginTop: 6 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm, flexWrap: 'wrap' },
   heroRoi: { color: colors.green, fontSize: 20, fontWeight: '800' },
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.green, borderColor: colors.green },
+  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { ...typography.small, color: colors.textMuted },
   chipTextActive: { color: '#052013' },
 });
