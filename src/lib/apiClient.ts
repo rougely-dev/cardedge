@@ -11,6 +11,8 @@ export interface ScanResponse {
   source: ScanSource;
   liveSources: string[];
   demoSources: string[];
+  /** Number of upstream marketplace requests made (proxy credits consumed). */
+  upstreamFetches: number;
 }
 
 const TIMEOUT_MS = 12000;
@@ -43,7 +45,7 @@ export async function fetchScan(
         ? 'mixed'
         : 'live'
       : 'demo';
-    return { ...data, source, liveSources, demoSources };
+    return { ...data, source, liveSources, demoSources, upstreamFetches: data.upstreamFetches ?? 0 };
   } catch {
     return bundledScan(marketplaces, query);
   } finally {
@@ -90,5 +92,6 @@ export async function bundledScan(marketplaces: MarketplaceId[], query = ''): Pr
     source: 'bundled',
     liveSources: [],
     demoSources: marketplaces,
+    upstreamFetches: 0,
   };
 }

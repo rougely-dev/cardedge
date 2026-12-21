@@ -26,6 +26,8 @@ export interface ScanState {
   source?: 'live' | 'mixed' | 'demo' | 'bundled';
   liveSources: string[];
   demoSources: string[];
+  /** Upstream marketplace requests made during the last scan (proxy credits used). */
+  upstreamFetches: number;
   scanned: MarketplaceId[];
   active: MarketplaceId | null;
   lastScanAt: string | null;
@@ -87,6 +89,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     listingsFound: 0,
     liveSources: [],
     demoSources: [],
+    upstreamFetches: 0,
   },
 
   completeOnboarding: () => set({ onboarded: true }),
@@ -152,6 +155,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         listingsFound: 0,
         liveSources: [],
         demoSources: [],
+        upstreamFetches: 0,
       },
     });
 
@@ -175,6 +179,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         source: response.source,
         liveSources: response.liveSources,
         demoSources: response.demoSources,
+        upstreamFetches: response.upstreamFetches,
       },
     });
   },

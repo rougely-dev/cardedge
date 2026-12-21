@@ -57,6 +57,29 @@ function toListing(raw: RawListing): Listing {
  * credentials and server-side network access); marketplaces without a public
  * API fall back to the bundled sample dataset and are flagged as demo rows.
  */
+
+/** Live results are cached so a scan never burns proxy credits twice. */
+const LIVE_TTL_MS = Number(process.env.LIVE_CACHE_TTL_MS ?? 15 * 60 * 1000);
+const liveCache = new Map<string, { at: number; items: RawListing[] }>();
+
+/** Rotates which proxy-backed marketplaces get refreshed on each scan. */
+let rotationOffset = 0;
+
+function cachedLive(key: string): RawListing[] | null {
+  const hit = liveCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > LIVE_TTL_MS) {
+    liveCache.delete(key);
+    return null;
+  }
+  return hit.items;
+}
+
+function storeLive(key: string, items: RawListing[]): RawListing[] {
+  liveCache.set(key, { at: Date.now(), items });
+  return items;
+}
+
 export async function scanAll(marketplaceIds: string[], query = '') {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id as never)) : [...allowed];
@@ -78,22 +101,40 @@ export async function scanAll(marketplaceIds: string[], query = '') {
 
   const listings: Listing[] = [];
   const liveMarketplaces = new Set<string>();
+  let upstreamFetches = 0;
 
   const runLive = async (
     marketplace: string,
-    search: (term: string) => Promise<RawListing[]>
+    search: (term: string) => Promise<RawListing[]>,
+    termLimit = 3
   ): Promise<void> => {
     const terms = query.trim()
       ? [query.trim()]
-      : CATALOG.slice(0, 6).map((c) => `${c.identity.player} ${c.identity.set} #${c.identity.cardNumber}`);
+      : CATALOG.slice(0, termLimit).map((c) => `${c.identity.player} ${c.identity.set}`);
+
     const raw: RawListing[] = [];
     for (const term of terms) {
+      // Each marketplace+term pair is fetched at most once per cache window.
+      const cacheKey = `${marketplace}:${term.toLowerCase()}`;
+      const hit = cachedLive(cacheKey);
+      if (hit) {
+        raw.push(...hit);
+        continue;
+      }
       try {
-        raw.push(...(await search(term)));
+        const found = await search(term);
+        upstreamFetches += 1;
+        storeLive(cacheKey, found);
+        raw.push(...found);
       } catch {
-        // Individual search failures are skipped; other terms still return.
+        // A failed fetch still consumes a proxy credit, so it is still counted.
+        // The empty result is cached too, so a broken source is not retried
+        // on every scan (which would burn credits without ever succeeding).
+        upstreamFetches += 1;
+        storeLive(cacheKey, []);
       }
     }
+
     const seen = new Set<string>();
     for (const item of raw) {
       if (seen.has(item.id)) continue;
@@ -115,11 +156,23 @@ export async function scanAll(marketplaceIds: string[], query = '') {
   }
 
   // Consumer marketplaces need a residential proxy to answer cloud servers.
+  // Each proxy fetch costs a credit, so a scan only refreshes a rotating slice
+  // of the proxy-backed marketplaces; the rest are served from the cache.
   if (proxy.provider !== 'none') {
-    for (const id of ids) {
-      const target = targetFor(id);
-      if (!target || liveMarketplaces.has(id)) continue;
-      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30, proxy }));
+    const proxyTargets = ids
+      .map((id) => targetFor(id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t) && !liveMarketplaces.has(t!.id));
+
+    const budget = Number(process.env.PROXY_SCAN_BUDGET ?? 4);
+    const slice = proxyTargets.slice(rotationOffset, rotationOffset + budget);
+    if (slice.length < budget && proxyTargets.length) {
+      // wrap around so every marketplace eventually gets refreshed
+      slice.push(...proxyTargets.slice(0, budget - slice.length));
+    }
+    rotationOffset = (rotationOffset + budget) % Math.max(proxyTargets.length, 1);
+
+    for (const target of slice) {
+      await runLive(target.id, (term) => scrapeTarget(target, term, { limit: 30, proxy }), 1);
     }
   }
 
@@ -145,6 +198,7 @@ export async function scanAll(marketplaceIds: string[], query = '') {
     durationMs: Date.now() - started,
     liveSources: [...liveMarketplaces],
     demoSources: ids.filter((id) => !liveMarketplaces.has(id)),
+    upstreamFetches,
   };
 }
 

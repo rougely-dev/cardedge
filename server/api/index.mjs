@@ -1271,6 +1271,22 @@ function toListing(raw) {
     live: true
   };
 }
+var LIVE_TTL_MS = Number(process.env.LIVE_CACHE_TTL_MS ?? 15 * 60 * 1e3);
+var liveCache = /* @__PURE__ */ new Map();
+var rotationOffset = 0;
+function cachedLive(key) {
+  const hit = liveCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > LIVE_TTL_MS) {
+    liveCache.delete(key);
+    return null;
+  }
+  return hit.items;
+}
+function storeLive(key, items) {
+  liveCache.set(key, { at: Date.now(), items });
+  return items;
+}
 async function scanAll(marketplaceIds, query = "") {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id)) : [...allowed];
@@ -1284,13 +1300,25 @@ async function scanAll(marketplaceIds, query = "") {
   const proxy = proxyConfig();
   const listings = [];
   const liveMarketplaces = /* @__PURE__ */ new Set();
-  const runLive = async (marketplace, search) => {
-    const terms = query.trim() ? [query.trim()] : CATALOG.slice(0, 6).map((c) => `${c.identity.player} ${c.identity.set} #${c.identity.cardNumber}`);
+  let upstreamFetches = 0;
+  const runLive = async (marketplace, search, termLimit = 3) => {
+    const terms = query.trim() ? [query.trim()] : CATALOG.slice(0, termLimit).map((c) => `${c.identity.player} ${c.identity.set}`);
     const raw = [];
     for (const term of terms) {
+      const cacheKey = `${marketplace}:${term.toLowerCase()}`;
+      const hit = cachedLive(cacheKey);
+      if (hit) {
+        raw.push(...hit);
+        continue;
+      }
       try {
-        raw.push(...await search(term));
+        const found = await search(term);
+        upstreamFetches += 1;
+        storeLive(cacheKey, found);
+        raw.push(...found);
       } catch {
+        upstreamFetches += 1;
+        storeLive(cacheKey, []);
       }
     }
     const seen = /* @__PURE__ */ new Set();
@@ -1311,10 +1339,15 @@ async function scanAll(marketplaceIds, query = "") {
     await runLive("etsy", (term) => searchEtsy(etsyCreds, term, { limit: 30 }));
   }
   if (proxy.provider !== "none") {
-    for (const id of ids) {
-      const target = targetFor(id);
-      if (!target || liveMarketplaces.has(id)) continue;
-      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30, proxy }));
+    const proxyTargets = ids.map((id) => targetFor(id)).filter((t) => Boolean(t) && !liveMarketplaces.has(t.id));
+    const budget = Number(process.env.PROXY_SCAN_BUDGET ?? 4);
+    const slice = proxyTargets.slice(rotationOffset, rotationOffset + budget);
+    if (slice.length < budget && proxyTargets.length) {
+      slice.push(...proxyTargets.slice(0, budget - slice.length));
+    }
+    rotationOffset = (rotationOffset + budget) % Math.max(proxyTargets.length, 1);
+    for (const target of slice) {
+      await runLive(target.id, (term) => scrapeTarget(target, term, { limit: 30, proxy }), 1);
     }
   }
   const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)).filter(
@@ -1333,7 +1366,8 @@ async function scanAll(marketplaceIds, query = "") {
     })),
     durationMs: Date.now() - started,
     liveSources: [...liveMarketplaces],
-    demoSources: ids.filter((id) => !liveMarketplaces.has(id))
+    demoSources: ids.filter((id) => !liveMarketplaces.has(id)),
+    upstreamFetches
   };
 }
 function connectorStatus() {

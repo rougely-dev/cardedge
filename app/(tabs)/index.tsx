@@ -149,6 +149,13 @@ export default function OpportunityFeed() {
                 </View>
               ) : null}
 
+              {scan.status === 'done' && scan.upstreamFetches > 0 ? (
+                <Text style={styles.fetchMeta}>
+                  {scan.upstreamFetches} marketplace request{scan.upstreamFetches === 1 ? '' : 's'} ·{' '}
+                  {scan.liveSources.length} live source{scan.liveSources.length === 1 ? '' : 's'}
+                </Text>
+              ) : null}
+
 
               {scan.status === 'scanning' ? (
                 <View style={styles.scanBanner}>
@@ -287,6 +294,7 @@ const styles = StyleSheet.create({
   },
   sourceDot: { width: 7, height: 7, borderRadius: 4 },
   sourceText: { ...typography.small, color: colors.textFaint, fontSize: 10.5, flex: 1 },
+  fetchMeta: { ...typography.small, color: colors.textFaint, fontSize: 10, marginTop: 3 },
   scanBanner: {
     flexDirection: 'row',
     alignItems: 'center',

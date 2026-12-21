@@ -90,12 +90,16 @@ async function handleApi(req, res, url) {
       ? requested.filter((m) => MARKETPLACES.some((x) => x.id === m))
       : MARKETPLACES.map((m) => m.id);
 
-    const { listings, reports, liveSources, demoSources } = await scanAll(marketplaces, query);
+    const { listings, reports, liveSources, demoSources, upstreamFetches } = await scanAll(
+      marketplaces,
+      query
+    );
     sendJson(res, 200, {
       listings,
       reports,
       liveSources,
       demoSources,
+      upstreamFetches,
       count: listings.length,
       scannedAt: new Date().toISOString(),
     });
@@ -115,12 +119,16 @@ async function handleApi(req, res, url) {
       MARKETPLACES.some((x) => x.id === m)
     );
     const ids = marketplaces.length ? marketplaces : MARKETPLACES.map((m) => m.id);
-    const { listings, reports, liveSources, demoSources } = await scanAll(ids, body.query ?? '');
+    const { listings, reports, liveSources, demoSources, upstreamFetches } = await scanAll(
+      ids,
+      body.query ?? ''
+    );
     sendJson(res, 200, {
       listings,
       reports,
       liveSources,
       demoSources,
+      upstreamFetches,
       count: listings.length,
       scannedAt: new Date().toISOString(),
     });
