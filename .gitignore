@@ -47,6 +47,12 @@ dist/
 
 # local tunnel landing page (URL changes every restart)
 public/cardedge-open.html
-public/cardedge-qr.svg
 public/cardedge-radar-help.png
+
+# generated phone page + QR (rebuilt by scripts/build-phone-page.mjs)
+public/cardedge-phone.html
+public/cardedge-qr.svg
 public/cardedge-qr.png
+
+# native export output (rebuilt by scripts/build-native.mjs)
+dist-native/

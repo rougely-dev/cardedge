@@ -2,6 +2,14 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  buildExpoManifest,
+  isExpoManifestRequest,
+  loadNativeManifest,
+  nativeAssetExtensions,
+  requestOrigin,
+  serializeMultipartManifest,
+} from './manifest.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DIST = join(ROOT, 'dist');
@@ -26,6 +34,7 @@ const MIME = {
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
+  '.hbc': 'application/octet-stream',
 };
 
 function sendJson(res, status, body) {
@@ -164,11 +173,11 @@ async function handleApi(req, res, url) {
   return false;
 }
 
-async function serveFile(res, filePath, immutable) {
+async function serveFile(res, filePath, immutable, contentType) {
   try {
     const data = await readFile(filePath);
     res.writeHead(200, {
-      'content-type': MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream',
+      'content-type': contentType ?? MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream',
       'content-length': data.length,
       'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     });
@@ -177,6 +186,62 @@ async function serveFile(res, filePath, immutable) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('Not found');
   }
+}
+
+/**
+ * Serves the permanent Expo Go manifest so the phone can open the app from
+ * `exps://card-edge.onrender.com` without a Metro server or tunnel.
+ */
+async function serveExpoManifest(req, res, url) {
+  const native = await loadNativeManifest();
+  if (!native) {
+    res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Native bundle not built yet');
+    return;
+  }
+
+  const platform = (
+    req.headers['expo-platform'] ??
+    req.headers['exponent-platform'] ??
+    url.searchParams.get('platform') ??
+    'ios'
+  )
+    .toString()
+    .toLowerCase();
+
+  const origin = requestOrigin(req);
+  const manifest = buildExpoManifest(native, platform, origin);
+  if (!manifest) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('No bundle for platform ' + platform);
+    return;
+  }
+
+  const accept = String(req.headers.accept ?? '');
+  const wantsMultipart = accept.includes('multipart/mixed');
+
+  if (wantsMultipart) {
+    const { contentType, body } = serializeMultipartManifest(manifest);
+    res.writeHead(200, {
+      'content-type': contentType,
+      'content-length': Buffer.byteLength(body),
+      'expo-protocol-version': '0',
+      'expo-sfv-version': '0',
+      'cache-control': 'private, max-age=0',
+    });
+    res.end(body);
+    return;
+  }
+
+  const payload = JSON.stringify(manifest);
+  res.writeHead(200, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
+    'expo-protocol-version': '0',
+    'expo-sfv-version': '0',
+    'cache-control': 'private, max-age=0',
+  });
+  res.end(payload);
 }
 
 async function serveScanner(res, origin) {
@@ -211,6 +276,11 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/open') {
+    await serveFile(res, join(DIST, 'cardedge-phone.html'), false, MIME['.html']);
+    return;
+  }
+
   if (url.pathname === '/local-scanner.mjs') {
     const forwardedProto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
     const proto = forwardedProto || 'https';
@@ -218,13 +288,32 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (
+    (url.pathname === '/' ||
+      url.pathname === '/manifest' ||
+      url.pathname === '/index.exp') &&
+    isExpoManifestRequest(req, url)
+  ) {
+    await serveExpoManifest(req, res, url);
+    return;
+  }
+
   const requested = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
   const target = join(DIST, requested);
+
+  const native = await loadNativeManifest();
+  const assetExtensions = nativeAssetExtensions(native);
+  const assetExt = assetExtensions.get(requested.replace(/^\//, ''));
 
   try {
     const info = await stat(target);
     if (info.isFile()) {
-      await serveFile(res, target, requested.startsWith('/_expo/static/'));
+      await serveFile(
+        res,
+        target,
+        requested.startsWith('/_expo/static/'),
+        assetExt ? MIME[`.${assetExt}`] : undefined
+      );
       return;
     }
     if (info.isDirectory()) {

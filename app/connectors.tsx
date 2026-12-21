@@ -173,6 +173,10 @@ export default function ConnectorsScreen() {
           home connection. CardEdge opens each marketplace inside the app on this device and scores the real
           listings it sees — no API key, no proxy, no credits, no limits. Just run a scan on your phone.
         </Text>
+        <Text style={styles.localNote}>
+          Permanent link to this app: https://card-edge.onrender.com/open — it never changes, so you can open
+          it from any phone whenever you want a scan.
+        </Text>
       </View>
 
       <View style={styles.localCard}>

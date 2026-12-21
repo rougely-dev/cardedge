@@ -358,6 +358,22 @@ var SPORT_KEYWORDS = {
   Racing: ["f1", "nascar", "racing", "formula"],
   Wrestling: ["wrestling", "wwe", "aew"]
 };
+var PLAYER_ALIASES = {
+  "victor wembanyama": ["wemby", "wemby wembanyama", "wembanyama"],
+  "nikola jokic": ["jokic", "joker"],
+  "erling haaland": ["haaland", "erling"],
+  "kylian mbappe": ["mbappe", "kyrian"],
+  "lionel messi": ["messi", "leo messi"],
+  "vinicius junior": ["vini", "vinicius jr"],
+  "shohei ohtani": ["ohtani", "shohei"],
+  "mike trout": ["trout"],
+  "aaron judge": ["judge"],
+  "jalen hurts": ["hurts"]
+};
+function aliasesFor(player) {
+  const key = player.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return PLAYER_ALIASES[key] ?? [];
+}
 function normalize(text) {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -371,7 +387,8 @@ function scoreCard(card2, text) {
   const player = normalize(card2.identity.player);
   const surname = surnameOf(card2.identity.player);
   const firstName = player.split(" ")[0];
-  const playerHit = haystack.includes(player) || tokens.includes(surname) || firstName.length > 3 && haystack.includes(firstName);
+  const aliases = aliasesFor(card2.identity.player);
+  const playerHit = haystack.includes(player) || tokens.includes(surname) || aliases.some((alias) => haystack.includes(alias)) || firstName.length > 3 && haystack.includes(firstName);
   const yearHit = haystack.includes(String(card2.identity.year));
   const setHit = SET_KEYWORDS.some(
     (k) => haystack.includes(k.token) && card2.identity.set.toLowerCase().includes(k.set.toLowerCase())

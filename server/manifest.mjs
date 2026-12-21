@@ -1,0 +1,111 @@
+import { readFile } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const DIST = join(ROOT, 'dist');
+
+let cached = null;
+
+/**
+ * Reads the native manifest produced by `scripts/build-native.mjs`.
+ * Returns null when the native bundles have not been built yet.
+ */
+export async function loadNativeManifest() {
+  if (cached) return cached;
+  try {
+    const raw = await readFile(join(DIST, 'native-manifest.json'), 'utf8');
+    cached = JSON.parse(raw);
+    return cached;
+  } catch {
+    return null;
+  }
+}
+
+function requestOrigin(req) {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
+  const proto = forwardedProto || (req.socket?.encrypted ? 'https' : 'http');
+  return `${proto}://${req.headers.host ?? 'localhost'}`;
+}
+
+/**
+ * True when the request looks like Expo Go asking for a project manifest.
+ */
+export function isExpoManifestRequest(req, url) {
+  const header = req.headers['expo-platform'] ?? req.headers['exponent-platform'];
+  if (header) return true;
+  const platform = url.searchParams.get('platform');
+  return Boolean(platform && url.searchParams.get('dev') !== null);
+}
+
+/**
+ * Builds an Expo Updates style manifest for the requested platform.
+ */
+export function buildExpoManifest(native, platform, origin) {
+  const target = native.platforms?.[platform] ?? native.platforms?.ios;
+  if (!target) return null;
+
+  return {
+    id: native.id,
+    createdAt: native.createdAt,
+    runtimeVersion: native.runtimeVersion,
+    launchAsset: {
+      key: 'bundle',
+      contentType: 'application/javascript',
+      url: `${origin}/${target.bundle}`,
+    },
+    assets: [],
+    metadata: {},
+    extra: {
+      eas: {},
+      expoClient: {
+        ...native.expoClient,
+        hostUri: origin,
+      },
+      expoGo: {
+        debuggerHost: origin,
+        developer: {
+          tool: 'expo-cli',
+          projectRoot: '/app',
+        },
+        packagerOpts: {
+          dev: false,
+        },
+        mainModuleName: native.mainModuleName ?? 'expo-router/entry',
+      },
+      scopeKey: native.scopeKey,
+    },
+  };
+}
+
+/**
+ * Serializes the manifest as `multipart/mixed`, the format Expo Go expects.
+ */
+export function serializeMultipartManifest(manifest) {
+  const boundary = `----formdata-cardedge${Math.random().toString(36).slice(2, 10)}`;
+  const body = [
+    `--${boundary}\r\n`,
+    'Content-Disposition: form-data; name="manifest"; filename="manifest"\r\n',
+    'Content-Type: application/json\r\n',
+    '\r\n',
+    JSON.stringify(manifest),
+    `\r\n--${boundary}--\r\n`,
+  ].join('');
+  return { contentType: `multipart/mixed; boundary=${boundary}`, body };
+}
+
+/**
+ * Maps exported asset paths (hashed, extension-less) to their file extension so
+ * the server can send a correct content type.
+ */
+export function nativeAssetExtensions(native) {
+  const map = new Map();
+  for (const platform of Object.values(native?.platforms ?? {})) {
+    for (const asset of platform.assets ?? []) {
+      if (asset?.ext) map.set(asset.path, asset.ext);
+    }
+  }
+  return map;
+}
+
+export { requestOrigin };

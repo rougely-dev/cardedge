@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+/**
+ * Builds a permanent, self-hosted Expo Go manifest for the CardEdge app.
+ *
+ * Expo Go can load an app from any server that answers the Expo manifest
+ * protocol. Metro (the usual dev server) is not something we can keep running
+ * forever on a free Render plan, so we instead:
+ *
+ *   1. export a native JS bundle for iOS + Android (`expo export --no-bytecode`)
+ *   2. copy the bundles/assets into the web `dist/` folder so they share one origin
+ *   3. write `dist/native-manifest.json` describing both platforms
+ *
+ * `server/index.mjs` turns that file into a real Expo manifest at request time,
+ * which is what makes `exp://card-edge.onrender.com` work forever.
+ */
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+const ROOT = resolve(new URL('..', import.meta.url).pathname);
+const DIST = join(ROOT, 'dist');
+const NATIVE_DIR = join(ROOT, 'dist-native');
+const PLATFORMS = ['ios', 'android'];
+
+function run(command, args, options = {}) {
+  console.log(`> ${command} ${args.join(' ')}`);
+  return execFileSync(command, args, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' },
+    ...options,
+  });
+}
+
+async function copyMissing(from, to) {
+  await mkdir(to, { recursive: true });
+  await cp(from, to, { recursive: true, force: true });
+}
+
+async function readJson(path) {
+  return JSON.parse(await readFile(path, 'utf8'));
+}
+
+async function main() {
+  await rm(NATIVE_DIR, { recursive: true, force: true });
+
+  run('npx', [
+    'expo',
+    'export',
+    '--platform',
+    'ios',
+    '--platform',
+    'android',
+    '--output-dir',
+    'dist-native',
+    '--no-bytecode',
+    '--dump-assetmap',
+  ]);
+
+  const metadata = await readJson(join(NATIVE_DIR, 'metadata.json'));
+  const assetMap = await readJson(join(NATIVE_DIR, 'assetmap.json'));
+
+  // Share one origin with the web build so the manifest can point at relative paths.
+  await copyMissing(join(NATIVE_DIR, 'assets'), join(DIST, 'assets'));
+  await copyMissing(join(NATIVE_DIR, '_expo'), join(DIST, '_expo'));
+
+  // Expo Go asks for assets by their original (unhashed) source path, so we
+  // publish those files next to the hashed ones.
+  await rm(join(DIST, 'assets', 'node_modules'), { recursive: true, force: true });
+  await rm(join(DIST, 'assets', 'assets'), { recursive: true, force: true });
+
+  // Icon / splash images are referenced from the app config (not the bundle),
+  // so publish them at the paths Expo Go resolves them from.
+  await copyMissing(join(ROOT, 'assets', 'images'), join(DIST, 'assets', 'images'));
+  for (const entry of Object.values(assetMap)) {
+    const location = String(entry.httpServerLocation ?? '').replace(/^\//, '');
+    if (!location || !Array.isArray(entry.files)) continue;
+    const scales = entry.scales ?? [1];
+    for (const [index, file] of entry.files.entries()) {
+      const scale = scales[index] ?? scales[0] ?? 1;
+      const suffix = scale === 1 ? '' : `@${scale}x`;
+      const ext = entry.type ? `.${entry.type}` : '';
+      const destination = join(DIST, location, `${entry.name}${suffix}${ext}`);
+      await mkdir(join(destination, '..'), { recursive: true });
+      try {
+        await cp(file, destination, { force: true });
+      } catch {
+        // asset source file missing - skip it
+      }
+    }
+  }
+
+  const config = JSON.parse(
+    execFileSync('npx', ['expo', 'config', '--type', 'public', '--json'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' },
+    })
+  );
+
+  const expoVersion = JSON.parse(
+    await readFile(join(ROOT, 'node_modules', 'expo', 'package.json'), 'utf8')
+  ).version;
+  const sdkVersion = config.sdkVersion ?? expoVersion;
+  const runtimeVersion =
+    process.env.EXPO_GO_RUNTIME_VERSION ?? `exposdk:${sdkVersion}`;
+
+  const platforms = {};
+  for (const platform of PLATFORMS) {
+    const info = metadata.fileMetadata?.[platform];
+    if (!info?.bundle) {
+      throw new Error(`Missing exported bundle for platform ${platform}`);
+    }
+    platforms[platform] = {
+      bundle: info.bundle,
+      assets: (info.assets ?? []).map((asset) => ({
+        path: asset.path,
+        ext: asset.ext ?? '',
+      })),
+    };
+  }
+
+  const manifest = {
+    id: `cardedge-${Date.now().toString(36)}`,
+    createdAt: new Date().toISOString(),
+    runtimeVersion,
+    scopeKey: `@anonymous/cardedge-${Math.random().toString(36).slice(2, 10)}`,
+    mainModuleName: 'expo-router/entry',
+    expoClient: config,
+    platforms,
+  };
+
+  await mkdir(DIST, { recursive: true });
+  await writeFile(join(DIST, 'native-manifest.json'), JSON.stringify(manifest, null, 2));
+
+  console.log(`\nNative manifest ready (${runtimeVersion}):`);
+  for (const platform of PLATFORMS) {
+    console.log(`  ${platform}: ${platforms[platform].bundle}`);
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

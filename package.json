@@ -9,10 +9,12 @@
   "scripts": {
     "dev": "EXPO_NO_TELEMETRY=1 expo start --tunnel --port 4000",
     "build:web": "expo export --platform web",
+    "build:native": "node scripts/build-native.mjs",
+    "build:phone": "node scripts/build-phone-page.mjs",
     "typecheck": "tsc --noEmit",
     "build:server": "node scripts/build-server.mjs",
     "build:scanner": "node scripts/build-scanner.mjs",
-    "build:all": "npm run build:web && npm run build:server && npm run build:scanner",
+    "build:all": "npm run build:phone && npm run build:web && npm run build:server && npm run build:scanner && npm run build:native",
     "start": "node server/index.mjs",
     "preview:web": "node server/index.mjs"
   },
@@ -57,6 +59,7 @@
     "@types/node": "^22",
     "@types/react": "~19.3.0",
     "esbuild": "^0.28.2",
+    "qrcode": "^1.5.4",
     "typescript": "~6.0.3"
   }
 }
