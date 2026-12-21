@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: cardedge
+    name: Card Edge
     runtime: node
     plan: free
     region: oregon
