@@ -34,8 +34,17 @@ function requestOrigin(req) {
 export function isExpoManifestRequest(req, url) {
   const header = req.headers['expo-platform'] ?? req.headers['exponent-platform'];
   if (header) return true;
+
+  const accept = String(req.headers.accept ?? '').toLowerCase();
+  if (accept.includes('multipart/mixed') || accept.includes('application/expo+json')) {
+    return true;
+  }
+
+  const agent = String(req.headers['user-agent'] ?? '').toLowerCase();
+  if (agent.includes('exponent') || agent.includes('expo/')) return true;
+
   const platform = url.searchParams.get('platform');
-  return Boolean(platform && url.searchParams.get('dev') !== null);
+  return Boolean(platform && ['ios', 'android', 'web'].includes(platform.toLowerCase()));
 }
 
 /**
@@ -69,7 +78,7 @@ export function buildExpoManifest(native, platform, origin) {
           projectRoot: '/app',
         },
         packagerOpts: {
-          dev: false,
+          dev: true,
         },
         mainModuleName: native.mainModuleName ?? 'expo-router/entry',
       },

@@ -288,10 +288,16 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  const manifestPath =
+    url.pathname === '/' ||
+    url.pathname === '/manifest' ||
+    url.pathname === '/index.exp';
+  const staticPath =
+    url.pathname.startsWith('/_expo/') || url.pathname.startsWith('/assets/');
+
   if (
-    (url.pathname === '/' ||
-      url.pathname === '/manifest' ||
-      url.pathname === '/index.exp') &&
+    (manifestPath || url.searchParams.has('platform')) &&
+    !staticPath &&
     isExpoManifestRequest(req, url)
   ) {
     await serveExpoManifest(req, res, url);
