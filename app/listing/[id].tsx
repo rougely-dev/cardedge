@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Bookmark, ExternalLink, MapPin, ShieldCheck, Star, TrendingUp } from 'lucide-react-native';
+import { Bookmark, ChevronLeft, ExternalLink, MapPin, ShieldCheck, Star, TrendingUp } from 'lucide-react-native';
 import CardArt from '@/src/components/CardArt';
 import SourceBadge from '@/src/components/SourceBadge';
 import { Pill } from '@/src/components/ui';
@@ -59,6 +59,10 @@ export default function ListingDetailScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.body}>
       <Stack.Screen options={{ title: 'Opportunity', headerShown: false }} />
+
+      <Pressable style={styles.backBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <ChevronLeft size={18} color={colors.text} />
+      </Pressable>
 
       <View style={styles.top}>
         <CardArt
@@ -227,6 +231,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   body: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
   missing: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   missingTitle: { ...typography.h3, color: colors.text },
   top: { flexDirection: 'row', gap: spacing.lg },

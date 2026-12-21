@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Redirect, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
-import { useAppStore } from '@/src/store/useAppStore';
+import { hydrateStore, persistStore, useAppStore } from '@/src/store/useAppStore';
 
 export default function RootLayout() {
   useFrameworkReady();
   const onboarded = useAppStore((s) => s.onboarded);
 
+  useEffect(() => {
+    hydrateStore();
+    return useAppStore.subscribe(() => persistStore());
+  }, []);
   return (
     <>
       <Stack>
