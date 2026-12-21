@@ -7,7 +7,7 @@ services:
     branch: master
     autoDeployTrigger: commit
     renderSubdomainPolicy: enabled
-    buildCommand: npm install --no-audit --no-fund --legacy-peer-deps && npm run build:all
+    buildCommand: npm ci --no-audit --no-fund && npm run build:all
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
