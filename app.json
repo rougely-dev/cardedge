@@ -1,20 +1,31 @@
 {
   "expo": {
-    "name": "ideavo-expo",
-    "slug": "ideavo-expo",
+    "name": "CardEdge",
+    "slug": "cardedge",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
-    "userInterfaceStyle": "automatic",
+    "scheme": "cardedge",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0C10",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0C10"
+      }
+    },
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "CardEdge — High-ROI Sports Card Radar",
+      "shortName": "CardEdge",
+      "description": "Finds the highest-ROI sports cards listed across secondary marketplaces.",
+      "themeColor": "#0A0C10",
+      "backgroundColor": "#0A0C10"
     },
     "plugins": [
       "expo-router",
