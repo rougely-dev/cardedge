@@ -114,6 +114,7 @@ async function main() {
         <li>Tap the green button above (or copy the link below into Expo Go).</li>
         <li>Inside the app, tap the green <strong>radar</strong> button to scan peer-to-peer markets.</li>
       </ol>
+      <p class="muted">First load can take up to a minute while the server wakes up. After that it opens instantly.</p>
       <code>${escapeHtml(EXPO_URL)}</code>
       <p class="muted">Web dashboard: <a style="color:#7ee2b8" href="${escapeHtml(WEB_URL)}">${escapeHtml(WEB_URL)}</a></p>
     </div>
