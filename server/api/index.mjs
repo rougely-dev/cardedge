@@ -927,6 +927,165 @@ async function fetchMarketplaceHtml(url, options = {}) {
   }
 }
 
+// src/lib/adapters/live/extract.ts
+function balancedObject(text, start) {
+  if (text[start] !== "{") return null;
+  let depth = 0;
+  let inString = false;
+  let quote = "";
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (inString) {
+      if (ch === quote) inString = false;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inString = true;
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+function extractJsonAssignments(script, names) {
+  const blocks = [];
+  for (const name of names) {
+    const index = script.indexOf(name);
+    if (index < 0) continue;
+    const braceIndex = script.indexOf("{", index + name.length);
+    if (braceIndex < 0) continue;
+    const block = balancedObject(script, braceIndex);
+    if (block) blocks.push(block);
+  }
+  return blocks;
+}
+var TITLE_KEYS = ["title", "name", "subject", "listing_title", "product_title", "item_title", "display_name"];
+var PRICE_KEYS = ["price", "amount", "sale_price", "listing_price", "currentPrice", "original_price", "asking_price"];
+var URL_KEYS = ["url", "permalink", "listing_url", "web_url", "link", "href", "product_url"];
+function pick(record, keys) {
+  for (const key of keys) {
+    const value = record[key];
+    if (value !== void 0 && value !== null && value !== "") return value;
+  }
+  return void 0;
+}
+function priceOf(value) {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value.replace(/[^0-9.]/g, ""));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (value && typeof value === "object") {
+    const nested = value;
+    const inner = pick(nested, ["value", "amount", "price", "currentPrice", "originalPrice", "salePrice"]);
+    return priceOf(inner);
+  }
+  return 0;
+}
+function isListingLike(record) {
+  const title = pick(record, TITLE_KEYS);
+  if (typeof title !== "string" || title.trim().length < 4) return false;
+  const price = pick(record, PRICE_KEYS);
+  if (price === void 0) return false;
+  return priceOf(price) > 0;
+}
+function collectListings(node, limit = 300) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const visit = (current, depth = 0) => {
+    if (depth > 16 || out.length >= limit) return;
+    if (Array.isArray(current)) {
+      for (const child of current) visit(child, depth + 1);
+      return;
+    }
+    if (!current || typeof current !== "object") return;
+    const record = current;
+    if (isListingLike(record)) {
+      const title = String(pick(record, TITLE_KEYS)).trim();
+      const price = priceOf(pick(record, PRICE_KEYS));
+      const key = `${title}|${price}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        const urlRaw = pick(record, URL_KEYS);
+        out.push({
+          title,
+          price,
+          url: typeof urlRaw === "string" ? urlRaw : void 0,
+          raw: record
+        });
+      }
+    }
+    for (const value of Object.values(record)) visit(value, depth + 1);
+  };
+  visit(node);
+  return out;
+}
+var STATE_NAMES = [
+  "__INITIAL_STATE__",
+  "__NEXT_DATA__",
+  "__PRELOADED_STATE__",
+  "__APOLLO_STATE__",
+  "__NUXT__",
+  "__DATA__",
+  "__remixContext"
+];
+function extractListingsFromHtml(html, baseUrl) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  for (const script of scripts) {
+    const trimmed = script.trim();
+    if (!trimmed || trimmed.length < 40) continue;
+    const blocks = extractJsonAssignments(trimmed, STATE_NAMES);
+    if (!blocks.length && /^[[{]/.test(trimmed)) blocks.push(trimmed);
+    for (const block of blocks) {
+      try {
+        for (const item of collectListings(JSON.parse(block))) {
+          const key = `${item.title}|${item.price}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push(item);
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+  if (out.length) return out.slice(0, 300);
+  const pattern = /<a[^>]+href="([^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>[\s\S]{0,300}?\$(\d[\d,.]*)/gi;
+  let match;
+  while ((match = pattern.exec(html)) !== null && out.length < 60) {
+    const [, href, inner, price] = match;
+    const title = inner.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    if (title.length < 8) continue;
+    let url = href;
+    try {
+      url = new URL(href, baseUrl).toString();
+    } catch {
+      continue;
+    }
+    const key = `${title}|${price}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title, price: Number.parseFloat(price.replace(/,/g, "")), url });
+  }
+  return out;
+}
+
 // src/lib/adapters/live/scrape.ts
 var GRADE_PATTERNS2 = [
   { pattern: /\bPSA\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "PSA" },
@@ -942,125 +1101,16 @@ function gradingFromTitle3(title) {
       if (!Number.isNaN(raw)) {
         return {
           condition: "graded",
-          grading: { grader, grade: Math.floor(raw), sub: raw % 1 ? String(Math.round(raw % 1 * 10)) : void 0 }
+          grading: {
+            grader,
+            grade: Math.floor(raw),
+            sub: raw % 1 ? String(Math.round(raw % 1 * 10)) : void 0
+          }
         };
       }
     }
   }
   return { condition: "raw", grading: { grader: "Raw" } };
-}
-function extractListingsFromJson(html, isListing) {
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  const scripts = html.match(/<script[^>]*>([\s\S]*?)<\/script>/gi) ?? [];
-  const visit = (node, depth = 0) => {
-    if (depth > 12 || out.length > 200) return;
-    if (Array.isArray(node)) {
-      node.forEach((child) => visit(child, depth + 1));
-      return;
-    }
-    if (!node || typeof node !== "object") return;
-    const record = node;
-    if (isListing(record)) {
-      const payload = toPayload(record);
-      if (payload && !seen.has(payload.title + payload.price)) {
-        seen.add(payload.title + payload.price);
-        out.push(payload);
-      }
-    }
-    Object.values(record).forEach((value) => visit(value, depth + 1));
-  };
-  for (const script of scripts) {
-    const body = script.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
-    if (!body || body.length < 40) continue;
-    if (!/^[[{]/.test(body)) {
-      const assignment = body.match(/=\s*(\{[\s\S]*\})\s*;?\s*$/);
-      if (!assignment) continue;
-      try {
-        visit(JSON.parse(assignment[1]));
-      } catch {
-        continue;
-      }
-      continue;
-    }
-    try {
-      visit(JSON.parse(body));
-    } catch {
-      continue;
-    }
-  }
-  return out;
-}
-function pick(record, keys) {
-  for (const key of keys) {
-    if (record[key] !== void 0 && record[key] !== null) return record[key];
-  }
-  return void 0;
-}
-function hasPriceValue(value) {
-  if (typeof value === "number") return true;
-  if (typeof value === "string") return value.length > 0;
-  if (value && typeof value === "object") {
-    const nested = value;
-    return ["value", "amount", "price", "currentPrice", "sale_price", "listing_price"].some(
-      (k) => nested[k] !== void 0 && nested[k] !== null
-    );
-  }
-  return false;
-}
-function defaultListingPredicate(node) {
-  const titleRaw = pick(node, ["title", "name", "subject", "listing_title", "product_title", "item_title"]);
-  if (typeof titleRaw !== "string" || titleRaw.trim().length < 4) return false;
-  const priceRaw = pick(node, ["price", "amount", "sale_price", "listing_price", "currentPrice"]);
-  return hasPriceValue(priceRaw);
-}
-function toPayload(record) {
-  const titleRaw = pick(record, ["title", "name", "subject", "listing_title", "product_title", "item_title"]);
-  const title = typeof titleRaw === "string" ? titleRaw.trim() : "";
-  if (!title || title.length < 4) return null;
-  const priceRaw = pick(record, ["price", "amount", "sale_price", "listing_price", "currentPrice"]);
-  let price = 0;
-  if (typeof priceRaw === "number") price = priceRaw;
-  else if (typeof priceRaw === "string") price = Number.parseFloat(priceRaw.replace(/[^0-9.]/g, ""));
-  else if (priceRaw && typeof priceRaw === "object") {
-    const nested = priceRaw;
-    const amount = pick(nested, ["value", "amount", "price", "currentPrice"]);
-    price = typeof amount === "number" ? amount : Number.parseFloat(String(amount ?? "").replace(/[^0-9.]/g, ""));
-  }
-  if (!Number.isFinite(price) || price <= 0) return null;
-  const urlRaw = pick(record, ["url", "permalink", "listing_url", "web_url", "link", "href"]);
-  const idRaw = pick(record, ["id", "listing_id", "item_id", "product_id", "uuid"]);
-  const url = typeof urlRaw === "string" ? urlRaw : idRaw ? void 0 : void 0;
-  const shippingRaw = pick(record, ["shipping", "shipping_cost", "shippingCost", "shipping_price"]);
-  const shipping = typeof shippingRaw === "number" ? shippingRaw : 0;
-  const sellerRaw = pick(record, ["seller", "seller_name", "username", "shop_name", "seller_username"]);
-  const seller = typeof sellerRaw === "string" ? sellerRaw : void 0;
-  if (sellerRaw && typeof sellerRaw === "object") {
-    const nested = sellerRaw;
-    const name = pick(nested, ["username", "name", "shop_name", "display_name"]);
-    if (typeof name === "string")
-      return {
-        ...url ? { url } : {},
-        title,
-        price,
-        shipping,
-        seller: name,
-        conditionAndGrading: gradingFromTitle3(title)
-      };
-  }
-  return {
-    title,
-    price,
-    shipping,
-    url: typeof url === "string" ? url : void 0,
-    seller,
-    location: void 0,
-    image: void 0,
-    ...gradingFields(title)
-  };
-}
-function gradingFields(title) {
-  return { conditionAndGrading: gradingFromTitle3(title) };
 }
 function absoluteUrl(path, pageUrl) {
   if (!path) return pageUrl;
@@ -1073,69 +1123,70 @@ function absoluteUrl(path, pageUrl) {
 async function scrapeTarget(target, query, options = {}) {
   const url = target.searchUrl(query);
   const html = await fetchMarketplaceHtml(url, { render: true, proxy: options.proxy });
-  const payloads = target.parse(html, target);
+  const items = extractListingsFromHtml(html, url);
   const limit = options.limit ?? 40;
-  return payloads.slice(0, limit).map((p, index) => {
-    const { condition, grading } = p.conditionAndGrading ?? gradingFromTitle3(p.title);
+  return items.slice(0, limit).map((item, index) => {
+    const { condition, grading } = gradingFromTitle3(item.title);
+    const sellerRaw = item.raw?.seller ?? item.raw?.shop ?? item.raw?.username;
+    let seller = "Marketplace seller";
+    if (typeof sellerRaw === "string") {
+      seller = sellerRaw;
+    } else if (sellerRaw && typeof sellerRaw === "object") {
+      const nested = sellerRaw;
+      const name = nested.username ?? nested.shop_name ?? nested.name;
+      if (typeof name === "string") seller = name;
+    }
     return {
       id: `${target.id}_live_${index}`,
       marketplace: target.id,
-      title: p.title,
-      description: p.title,
-      price: p.price,
-      shipping: p.shipping ?? 0,
-      url: absoluteUrl(p.url, url),
-      seller: p.seller ?? "Marketplace seller",
+      title: item.title,
+      description: item.title,
+      price: item.price,
+      shipping: item.shipping ?? 0,
+      url: absoluteUrl(item.url, url),
+      seller,
       sellerRating: 0,
       sellerSales: 0,
-      condition: p.condition ?? condition,
+      condition,
       grading,
       photoQuality: "phone",
       hasFrontPhoto: true,
       hasBackPhoto: false,
       listedAt: (/* @__PURE__ */ new Date()).toISOString(),
       watchers: 0,
-      location: p.location ?? ""
+      location: typeof item.raw?.location === "string" ? item.raw.location : ""
     };
   });
 }
 
 // src/lib/adapters/live/targets.ts
-var looksLikeListing = defaultListingPredicate;
 var mercariTarget = {
   id: "mercari",
-  searchUrl: (query) => `https://www.mercari.com/search?keyword=${encodeURIComponent(query || "trading card")}&status=on_sale`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.mercari.com/search?keyword=${encodeURIComponent(query || "trading card")}&status=on_sale`
 };
 var depopTarget = {
   id: "depop",
-  searchUrl: (query) => `https://www.depop.com/search/?q=${encodeURIComponent(query || "trading card")}&sort_by=newest`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.depop.com/search/?q=${encodeURIComponent(query || "trading card")}&sort_by=newest`
 };
 var poshmarkTarget = {
   id: "poshmark",
-  searchUrl: (query) => `https://www.poshmark.com/search?q=${encodeURIComponent(query || "trading card")}&sort=recent`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.poshmark.com/search?q=${encodeURIComponent(query || "trading card")}&sort=recent`
 };
 var vintedTarget = {
   id: "vinted",
-  searchUrl: (query) => `https://www.vinted.com/catalog?search_text=${encodeURIComponent(query || "trading card")}&order=newest_first`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.vinted.com/catalog?search_text=${encodeURIComponent(query || "trading card")}&order=newest_first`
 };
 var offerupTarget = {
   id: "offerup",
-  searchUrl: (query) => `https://www.offerup.com/search?q=${encodeURIComponent(query || "trading card")}&sort=recent`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.offerup.com/search?q=${encodeURIComponent(query || "trading card")}&sort=recent`
 };
 var whatnotTarget = {
   id: "whatnot",
-  searchUrl: (query) => `https://www.whatnot.com/search?query=${encodeURIComponent(query || "trading card")}&sort=new`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.whatnot.com/search?query=${encodeURIComponent(query || "trading card")}&sort=new`
 };
 var facebookGroupsTarget = {
   id: "facebook-groups",
-  searchUrl: (query) => `https://www.facebook.com/search/groups/?q=${encodeURIComponent(query || "trading cards")}`,
-  parse: (html) => extractListingsFromJson(html, looksLikeListing)
+  searchUrl: (query) => `https://www.facebook.com/search/groups/?q=${encodeURIComponent(query || "trading cards")}`
 };
 var SCRAPE_TARGETS = [
   mercariTarget,
@@ -1234,6 +1285,70 @@ async function syncKeysToRender(keys) {
   return payload.map((p) => p.key);
 }
 
+// src/server/ingest.ts
+var MAX_LISTINGS = 400;
+var MAX_AGE_MS = 6 * 60 * 60 * 1e3;
+var ingested = { at: 0, listings: [] };
+function toListing(item) {
+  if (!item.title || !item.price || !item.url) return null;
+  const match = identifyCard({
+    title: item.title,
+    description: item.description ?? item.title,
+    photoQuality: "phone",
+    hasFrontPhoto: true,
+    hasBackPhoto: false
+  });
+  return {
+    id: `local_${item.marketplace}_${Buffer.from(item.url).toString("base64url").slice(0, 24)}`,
+    marketplace: item.marketplace,
+    title: item.title,
+    description: item.description ?? item.title,
+    price: item.price,
+    shipping: item.shipping ?? 0,
+    url: item.url,
+    seller: item.seller ?? "Seller",
+    sellerRating: 0,
+    sellerSales: 0,
+    condition: item.condition ?? "raw",
+    grading: item.grading ?? { grader: "Raw" },
+    identity: match.identity,
+    cardId: match.cardId,
+    matchConfidence: match.confidence,
+    matchReasons: match.reasons,
+    listedAt: item.listedAt ?? (/* @__PURE__ */ new Date()).toISOString(),
+    imageSeed: 0,
+    watchers: 0,
+    location: item.location ?? "",
+    photoQuality: "phone",
+    live: true
+  };
+}
+function ingest(payload) {
+  let accepted = 0;
+  let rejected = 0;
+  const listings = [];
+  for (const item of (payload.listings ?? []).slice(0, MAX_LISTINGS)) {
+    const listing = toListing(item);
+    if (!listing) {
+      rejected += 1;
+      continue;
+    }
+    if (Date.now() - new Date(listing.listedAt).getTime() > MAX_AGE_MS) {
+      rejected += 1;
+      continue;
+    }
+    listings.push(listing);
+    accepted += 1;
+  }
+  ingested = { at: Date.now(), listings: listings.map(scoreListing) };
+  return { accepted, rejected };
+}
+function localListings() {
+  if (!ingested.listings.length) return [];
+  if (Date.now() - ingested.at > MAX_AGE_MS) return [];
+  return ingested.listings;
+}
+
 // src/server/entry.ts
 function matchListing(listing) {
   const match = identifyCard({
@@ -1245,7 +1360,7 @@ function matchListing(listing) {
   });
   return { ...listing, cardId: match.cardId, identity: match.identity, matchConfidence: match.confidence };
 }
-function toListing(raw) {
+function toListing2(raw) {
   return {
     id: raw.id,
     marketplace: raw.marketplace,
@@ -1325,7 +1440,7 @@ async function scanAll(marketplaceIds, query = "") {
     for (const item of raw) {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
-      const matched = matchListing(toListing(item));
+      const matched = matchListing(toListing2(item));
       if (matched.matchConfidence >= 0.45) {
         listings.push(matched);
         liveMarketplaces.add(marketplace);
@@ -1350,13 +1465,15 @@ async function scanAll(marketplaceIds, query = "") {
       await runLive(target.id, (term) => scrapeTarget(target, term, { limit: 30, proxy }), 1);
     }
   }
+  const local = localListings().filter((l) => ids.includes(l.marketplace));
+  local.forEach((l) => liveMarketplaces.add(l.marketplace));
   const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)).filter(
     (l) => matchesTokens(
       `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber} ${l.identity.parallel}`,
       query
     )
   ).map((l) => matchListing({ ...l, live: false }));
-  const all = [...listings, ...demoListings].map((l) => scoreListing(l));
+  const all = [...listings, ...local, ...demoListings].map((l) => scoreListing(l));
   return {
     listings: all,
     reports: ids.map((id) => ({
@@ -1371,10 +1488,13 @@ async function scanAll(marketplaceIds, query = "") {
   };
 }
 function connectorStatus() {
+  const local = localListings();
   return {
     ebay: Boolean(resolveKey("EBAY_CLIENT_ID") && resolveKey("EBAY_CLIENT_SECRET")),
     etsy: Boolean(resolveKey("ETSY_API_KEY")),
-    proxy: proxyConfig().provider !== "none"
+    proxy: proxyConfig().provider !== "none",
+    localScanner: local.length > 0,
+    localListings: local.length
   };
 }
 async function saveConnectorKeys(input) {
@@ -1425,6 +1545,7 @@ export {
   catalogSize,
   compCatalogue,
   connectorStatus,
+  ingest,
   marketplaceCatalogue,
   proxyConfig,
   saveConnectorKeys,

@@ -39,3 +39,7 @@ services:
       # disk) plan. Leave blank and keys are lost on redeploy.
       - key: RENDER_API_KEY
         sync: false
+      # Shared secret for the local scanner (scripts/local-scanner.mjs) so it
+      # can push live listings fetched from your home connection.
+      - key: INGEST_TOKEN
+        sync: false

@@ -49,11 +49,37 @@ async function readBody(req) {
  * that a live deployment can swap over to real marketplace connectors.
  */
 async function handleApi(req, res, url) {
-  const { scanAll, marketplaceCatalogue, connectorStatus, saveConnectorKeys } = await import('./api/index.mjs');
+  const { scanAll, marketplaceCatalogue, connectorStatus, saveConnectorKeys, ingest } = await import(
+    './api/index.mjs'
+  );
   const MARKETPLACES = marketplaceCatalogue();
 
   if (url.pathname === '/api/health') {
     sendJson(res, 200, { status: 'ok', service: 'cardedge', uptime: process.uptime() });
+    return true;
+  }
+
+  if (url.pathname === '/api/ingest') {
+    if (req.method !== 'POST') {
+      sendJson(res, 405, { error: 'POST required' });
+      return true;
+    }
+    const expected = process.env.INGEST_TOKEN?.trim();
+    const provided = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim();
+    if (expected && provided !== expected) {
+      sendJson(res, 401, { error: 'Invalid ingest token' });
+      return true;
+    }
+    const raw = await readBody(req);
+    let body = {};
+    try {
+      body = raw ? JSON.parse(raw) : {};
+    } catch {
+      sendJson(res, 400, { error: 'Invalid JSON body' });
+      return true;
+    }
+    const result = ingest(body);
+    sendJson(res, 200, { ...result, connectors: connectorStatus() });
     return true;
   }
 

@@ -11,6 +11,7 @@ import { scrapeTarget } from '@/src/lib/adapters/live/scrape';
 import { targetFor } from '@/src/lib/adapters/live/targets';
 import { resolveKey, saveKeys } from '@/src/server/credentials';
 import { syncKeysToRender } from '@/src/server/renderSync';
+import { localListings, ingest } from '@/src/server/ingest';
 import { RawListing } from '@/src/lib/adapters/types';
 import { Listing } from '@/src/types';
 
@@ -176,6 +177,11 @@ export async function scanAll(marketplaceIds: string[], query = '') {
     }
   }
 
+  // Listings pushed by the local scanner (runs on the user's own machine, so
+  // the marketplaces see a residential IP and allow the request).
+  const local = localListings().filter((l) => ids.includes(l.marketplace));
+  local.forEach((l) => liveMarketplaces.add(l.marketplace));
+
   const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace))
     .filter((l) => !liveMarketplaces.has(l.marketplace))
     .filter((l) =>
@@ -186,7 +192,7 @@ export async function scanAll(marketplaceIds: string[], query = '') {
     )
     .map((l) => matchListing({ ...l, live: false }));
 
-  const all = [...listings, ...demoListings].map((l) => scoreListing(l));
+  const all = [...listings, ...local, ...demoListings].map((l) => scoreListing(l));
 
   return {
     listings: all,
@@ -203,12 +209,17 @@ export async function scanAll(marketplaceIds: string[], query = '') {
 }
 
 export function connectorStatus() {
+  const local = localListings();
   return {
     ebay: Boolean(resolveKey('EBAY_CLIENT_ID') && resolveKey('EBAY_CLIENT_SECRET')),
     etsy: Boolean(resolveKey('ETSY_API_KEY')),
     proxy: proxyConfig().provider !== 'none',
+    localScanner: local.length > 0,
+    localListings: local.length,
   };
 }
+
+export { ingest };
 
 /** Saves connector keys to the runtime credential store and mirrors them to Render env vars when possible. */
 export async function saveConnectorKeys(input: Record<string, string | undefined>) {

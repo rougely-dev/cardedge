@@ -8,9 +8,11 @@ interface ConnectorState {
   ebay: boolean;
   etsy: boolean;
   proxy: boolean;
+  localScanner?: boolean;
+  localListings?: number;
 }
 
-const STATUS_LABELS: Record<keyof ConnectorState, string> = {
+const STATUS_LABELS: Record<'ebay' | 'etsy' | 'proxy', string> = {
   ebay: 'eBay — live eBay listings',
   etsy: 'Etsy — live Etsy listings',
   proxy: 'Proxy — Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot',
@@ -149,8 +151,47 @@ export default function ConnectorsScreen() {
               </Text>
             </View>
           ))}
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.dot,
+                { backgroundColor: state.localScanner ? colors.green : colors.textFaint },
+              ]}
+            />
+            <Text style={styles.statusLabel}>Local scanner — Mercari, Depop, Poshmark, Vinted, OfferUp</Text>
+            <Text style={[styles.statusValue, { color: state.localScanner ? colors.green : colors.textFaint }]}>
+              {state.localScanner ? `${state.localListings ?? 0} LIVE` : 'OFF'}
+            </Text>
+          </View>
         </View>
       )}
+
+      <View style={styles.localCard}>
+        <Text style={styles.localTitle}>Free &amp; unlimited: run the scanner on your own computer</Text>
+        <Text style={styles.localText}>
+          Mercari, Depop, Poshmark, Vinted, OfferUp and Whatnot block cloud servers (403), but they allow your
+          home connection. Run the scanner on your own machine and it pushes real listings straight into this
+          app — no API key, no proxy, no credits, no limits.
+        </Text>
+        <View style={styles.stepRow}>
+          <Text style={styles.stepNum}>1</Text>
+          <Text style={styles.stepText}>Download the scanner: /local-scanner.mjs</Text>
+        </View>
+        <View style={styles.stepRow}>
+          <Text style={styles.stepNum}>2</Text>
+          <Text style={styles.stepText}>In that folder run: npm install puppeteer</Text>
+        </View>
+        <View style={styles.stepRow}>
+          <Text style={styles.stepNum}>3</Text>
+          <Text style={styles.stepText}>
+            Then run: node local-scanner.mjs --token YOUR_INGEST_TOKEN
+          </Text>
+        </View>
+        <Text style={styles.localNote}>
+          The ingest token is the same value you set as INGEST_TOKEN in Render. Run it whenever you want a
+          fresh scan — the app shows those listings as LIVE.
+        </Text>
+      </View>
 
 <View style={styles.form}>
           {FIELDS.map((field) => (
@@ -235,6 +276,32 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   statusLabel: { ...typography.body, color: colors.text, flex: 1 },
   statusValue: { ...typography.tiny, fontWeight: '800' },
+  localCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.greenBorder,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+    gap: 8,
+  },
+  localTitle: { ...typography.h3, color: colors.green, fontSize: 14 },
+  localText: { ...typography.small, color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
+  localNote: { ...typography.small, color: colors.textFaint, fontSize: 10.5, lineHeight: 15, marginTop: 4 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  stepNum: {
+    ...typography.tiny,
+    color: colors.bg,
+    backgroundColor: colors.green,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    textAlign: 'center',
+    lineHeight: 16,
+    fontWeight: '800',
+    overflow: 'hidden',
+  },
+  stepText: { ...typography.small, color: colors.text, fontSize: 11.5, flex: 1, lineHeight: 17 },
   form: { marginTop: spacing.xl, gap: spacing.lg },
   field: {
     backgroundColor: colors.surface,
