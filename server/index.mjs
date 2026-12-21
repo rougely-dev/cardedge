@@ -49,11 +49,16 @@ async function readBody(req) {
  * that a live deployment can swap over to real marketplace connectors.
  */
 async function handleApi(req, res, url) {
-  const { scanAll, marketplaceCatalogue } = await import('./api/index.mjs');
+  const { scanAll, marketplaceCatalogue, connectorStatus } = await import('./api/index.mjs');
   const MARKETPLACES = marketplaceCatalogue();
 
   if (url.pathname === '/api/health') {
     sendJson(res, 200, { status: 'ok', service: 'cardedge', uptime: process.uptime() });
+    return true;
+  }
+
+  if (url.pathname === '/api/connectors') {
+    sendJson(res, 200, { connectors: connectorStatus() });
     return true;
   }
 

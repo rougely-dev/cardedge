@@ -125,9 +125,13 @@ export default function SourcesScreen() {
                 then Save &amp; Redeploy. No code change needed.
               </Text>
               <Text style={styles.guideStep}>
-                Mercari, Depop, Facebook Marketplace, OfferUp, Poshmark, Whatnot, Vinted and Craigslist have no
-                public API and block automated servers, so they stay on the sample dataset — their buttons still
-                open a real search on the marketplace for the exact card.
+                4. Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot and Facebook Groups block cloud servers
+                outright. To pull real listings from those, add a residential proxy key to Render — either
+                SCRAPINGBEE_API_KEY, or NOVADA_API_KEY together with NOVADA_PROXY_URL.
+              </Text>
+              <Text style={styles.guideStep}>
+                Without a proxy those sources stay on the sample dataset, but their buttons still open a real
+                search on the marketplace for the exact card.
               </Text>
             </View>
           </View>

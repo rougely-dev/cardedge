@@ -6,6 +6,9 @@ import { scoreListing } from '@/src/lib/roi';
 import { matchesTokens } from '@/src/lib/normalize';
 import { ebayCredentialsFromEnv, searchEbay } from '@/src/lib/adapters/live/ebay';
 import { etsyCredentialsFromEnv, searchEtsy } from '@/src/lib/adapters/live/etsy';
+import { isProxyConfigured } from '@/src/lib/adapters/live/http';
+import { scrapeTarget } from '@/src/lib/adapters/live/scrape';
+import { targetFor } from '@/src/lib/adapters/live/targets';
 import { RawListing } from '@/src/lib/adapters/types';
 import { Listing } from '@/src/types';
 
@@ -99,6 +102,15 @@ export async function scanAll(marketplaceIds: string[], query = '') {
     await runLive('etsy', (term) => searchEtsy(etsyCreds, term, { limit: 30 }));
   }
 
+  // Consumer marketplaces need a residential proxy to answer cloud servers.
+  if (isProxyConfigured()) {
+    for (const id of ids) {
+      const target = targetFor(id);
+      if (!target || liveMarketplaces.has(id)) continue;
+      await runLive(id, (term) => scrapeTarget(target, term, { limit: 30 }));
+    }
+  }
+
   const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace))
     .filter((l) => !liveMarketplaces.has(l.marketplace))
     .filter((l) =>
@@ -121,6 +133,15 @@ export async function scanAll(marketplaceIds: string[], query = '') {
     durationMs: Date.now() - started,
     liveSources: [...liveMarketplaces],
     demoSources: ids.filter((id) => !liveMarketplaces.has(id)),
+  };
+}
+
+export function connectorStatus() {
+  const env = process.env as Record<string, string | undefined>;
+  return {
+    ebay: Boolean(ebayCredentialsFromEnv(env)),
+    etsy: Boolean(etsyCredentialsFromEnv(env)),
+    proxy: isProxyConfigured(),
   };
 }
 

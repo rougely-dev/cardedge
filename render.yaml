@@ -23,3 +23,14 @@ services:
       # Etsy API key (free developer account at developers.etsy.com).
       - key: ETSY_API_KEY
         sync: false
+      # Residential proxy used to reach marketplaces that block cloud servers
+      # (Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot, Facebook Groups).
+      # Either pair works:
+      #   NOVADA_API_KEY + NOVADA_PROXY_URL
+      #   SCRAPINGBEE_API_KEY
+      - key: NOVADA_API_KEY
+        sync: false
+      - key: NOVADA_PROXY_URL
+        sync: false
+      - key: SCRAPINGBEE_API_KEY
+        sync: false
