@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: cardedge
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build:all
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: NODE_ENV
+        value: production
+      # Add live marketplace credentials here (eBay, COMC, Whatnot, ...).
+      # The connectors read these at runtime; no rebuild needed.
+      - key: EBAY_CLIENT_ID
+        sync: false
+      - key: EBAY_CLIENT_SECRET
+        sync: false

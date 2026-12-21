@@ -122,13 +122,35 @@ export default function OpportunityFeed() {
                   <Text style={styles.brandSub}>High-ROI sports card radar</Text>
                 </View>
                 <Pressable style={styles.scanBtn} onPress={runScan} disabled={scan.status === 'scanning'}>
-                  {scan.status === 'scanning' ? (
+                  {scan.source ? (
+                <View style={styles.sourceRow}>
+                  <View style={[styles.sourceDot, { backgroundColor: scan.source === 'api' ? colors.green : colors.amber }]} />
+                  <Text style={styles.sourceText}>
+                    {scan.source === 'api'
+                      ? 'Live server scan — marketplace connectors running server-side'
+                      : 'Bundled dataset — live connectors unavailable, using packaged listings'}
+                  </Text>
+                </View>
+              ) : null}
+
+              {scan.status === 'scanning' ? (
                     <ActivityIndicator size="small" color={colors.bg} />
                   ) : (
                     <Radar size={18} color={colors.bg} />
                   )}
                 </Pressable>
               </View>
+
+              {scan.source ? (
+                <View style={styles.sourceRow}>
+                  <View style={[styles.sourceDot, { backgroundColor: scan.source === 'api' ? colors.green : colors.amber }]} />
+                  <Text style={styles.sourceText}>
+                    {scan.source === 'api'
+                      ? 'Live server scan — marketplace connectors running server-side'
+                      : 'Bundled dataset — live connectors unavailable, using packaged listings'}
+                  </Text>
+                </View>
+              ) : null}
 
               {scan.status === 'scanning' ? (
                 <View style={styles.scanBanner}>
@@ -243,6 +265,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sourceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: spacing.md,
+  },
+  sourceDot: { width: 7, height: 7, borderRadius: 4 },
+  sourceText: { ...typography.small, color: colors.textFaint, fontSize: 10.5, flex: 1 },
   scanBanner: {
     flexDirection: 'row',
     alignItems: 'center',

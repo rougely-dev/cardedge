@@ -2,6 +2,7 @@ import { CATALOG, COMPS, compKey } from '@/src/lib/catalog';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { Comps, Grading, Listing, MarketplaceId, CardIdentity } from '@/src/types';
 import { ListingQuery, MarketplaceAdapter, RawListing } from '@/src/lib/adapters/types';
+import { matchesTokens } from '@/src/lib/normalize';
 
 /**
  * Simulated marketplace client. It returns the same payload shape a real
@@ -24,8 +25,8 @@ export class MockMarketplaceAdapter implements MarketplaceAdapter {
     return MOCK_LISTINGS.filter((l) => l.marketplace === this.id)
       .filter((l) => {
         if (query.text) {
-          const hay = `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber}`.toLowerCase();
-          if (!query.text.toLowerCase().split(/\s+/).every((t) => hay.includes(t))) return false;
+          const hay = `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber} ${l.identity.parallel}`;
+          if (!matchesTokens(hay, query.text)) return false;
         }
         if (query.minPrice !== undefined && l.price < query.minPrice) return false;
         if (query.maxPrice !== undefined && l.price > query.maxPrice) return false;

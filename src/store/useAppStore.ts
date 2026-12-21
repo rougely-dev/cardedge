@@ -2,11 +2,11 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { MARKETPLACES } from '@/src/constants/marketplaces';
-import { ADAPTERS } from '@/src/lib/adapters';
-import { identifyCard } from '@/src/lib/ai';
+import { fetchScan } from '@/src/lib/apiClient';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { scoreAll } from '@/src/lib/roi';
-import { Alert, Listing, MarketplaceId, SavedSearch, ScoredListing, SortMode, Sport } from '@/src/types';
+import { matchesTokens } from '@/src/lib/normalize';
+import { Alert, MarketplaceId, SavedSearch, ScoredListing, SortMode, Sport } from '@/src/types';
 
 export interface Filters {
   query: string;
@@ -22,6 +22,7 @@ export interface Filters {
 
 export interface ScanState {
   status: 'idle' | 'scanning' | 'done';
+  source?: 'api' | 'bundled';
   scanned: MarketplaceId[];
   active: MarketplaceId | null;
   lastScanAt: string | null;
@@ -140,44 +141,24 @@ export const useAppStore = create<AppState>()((set, get) => ({
       scan: { status: 'scanning', scanned: [], active: enabled[0] ?? null, lastScanAt: null, durationMs: 0, listingsFound: 0 },
     });
 
-    const collected: Listing[] = [];
     for (const id of enabled) {
       set((s) => ({ scan: { ...s.scan, active: id } }));
-      try {
-        const adapter = ADAPTERS[id];
-        const raw = await adapter.search({});
-        raw.forEach((r) => {
-          const match = identifyCard({
-            title: r.title,
-            description: r.description,
-            photoQuality: r.photoQuality,
-            hasFrontPhoto: r.hasFrontPhoto,
-            hasBackPhoto: r.hasBackPhoto,
-          });
-          if (match.confidence < 0.45) return;
-          collected.push(
-            adapter.normalize(r, match.identity, match.cardId, {
-              confidence: match.confidence,
-              reasons: match.reasons,
-            })
-          );
-        });
-      } catch {
-        // A failing connector must never break the whole scan.
-      }
       set((s) => ({ scan: { ...s.scan, scanned: [...s.scan.scanned, id] } }));
     }
 
-    const scored = scoreAll(collected);
+    const response = await fetchScan(enabled, get().filters.query);
+    const scored = scoreAll(response.listings);
+
     set({
       results: scored,
       scan: {
         status: 'done',
         scanned: enabled,
         active: null,
-        lastScanAt: new Date().toISOString(),
+        lastScanAt: response.scannedAt,
         durationMs: Date.now() - started,
         listingsFound: scored.length,
+        source: response.source,
       },
     });
   },
@@ -247,20 +228,18 @@ export function persistStore() {
 }
 
 export function matchesQuery(listing: ScoredListing, query: string): boolean {
-  const q = query.toLowerCase().trim();
-  if (!q) return true;
-  const haystack = [
-    listing.identity.player,
-    listing.identity.set,
-    String(listing.identity.year),
-    listing.identity.cardNumber,
-    listing.identity.parallel,
-    listing.identity.sport,
-    listing.title,
-    listing.grading.grader,
-    listing.grading.grade ? String(listing.grading.grade) : '',
-  ]
-    .join(' ')
-    .toLowerCase();
-  return q.split(/\s+/).every((token) => haystack.includes(token));
+  return matchesTokens(
+    [
+      listing.identity.player,
+      listing.identity.set,
+      String(listing.identity.year),
+      listing.identity.cardNumber,
+      listing.identity.parallel,
+      listing.identity.sport,
+      listing.title,
+      listing.grading.grader,
+      listing.grading.grade ? String(listing.grading.grade) : '',
+    ].join(' '),
+    query
+  );
 }

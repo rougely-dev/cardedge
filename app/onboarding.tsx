@@ -16,6 +16,7 @@ const STEPS = [
 export default function OnboardingScreen() {
   const router = useRouter();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
+  const runScan = useAppStore((s) => s.runScan);
   const toggleMarketplace = useAppStore((s) => s.toggleMarketplace);
   const enabled = useAppStore((s) => s.enabled);
   const setFilter = useAppStore((s) => s.setFilter);
@@ -23,9 +24,11 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(0);
 
-  const finish = () => {
+  const finish = async () => {
     completeOnboarding();
     router.replace('/');
+    // Kick off the first live scan so the feed is populated on arrival.
+    setTimeout(() => runScan(), 300);
   };
 
   return (

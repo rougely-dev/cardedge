@@ -1,0 +1,159 @@
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const DIST = join(ROOT, 'dist');
+const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? '0.0.0.0';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+};
+
+function sendJson(res, status, body) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
+    'cache-control': 'no-store',
+  });
+  res.end(payload);
+}
+
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/**
+ * Serves the exported Expo web build with SPA fallback, plus a small JSON API
+ * that a live deployment can swap over to real marketplace connectors.
+ */
+async function handleApi(req, res, url) {
+  const { scanAll, marketplaceCatalogue } = await import('./api/index.mjs');
+  const MARKETPLACES = marketplaceCatalogue();
+
+  if (url.pathname === '/api/health') {
+    sendJson(res, 200, { status: 'ok', service: 'cardedge', uptime: process.uptime() });
+    return true;
+  }
+
+  if (url.pathname === '/api/marketplaces') {
+    sendJson(res, 200, { marketplaces: MARKETPLACES });
+    return true;
+  }
+
+  if (url.pathname === '/api/scan') {
+    const requested = (url.searchParams.get('marketplaces') ?? '')
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+    const query = url.searchParams.get('q') ?? '';
+    const marketplaces = requested.length
+      ? requested.filter((m) => MARKETPLACES.some((x) => x.id === m))
+      : MARKETPLACES.map((m) => m.id);
+
+    const { listings, reports } = await scanAll(marketplaces, query);
+    sendJson(res, 200, { listings, reports, count: listings.length, scannedAt: new Date().toISOString() });
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/scan') {
+    const raw = await readBody(req);
+    let body = {};
+    try {
+      body = raw ? JSON.parse(raw) : {};
+    } catch {
+      sendJson(res, 400, { error: 'Invalid JSON body' });
+      return true;
+    }
+    const marketplaces = (body.marketplaces ?? []).filter((m) =>
+      MARKETPLACES.some((x) => x.id === m)
+    );
+    const ids = marketplaces.length ? marketplaces : MARKETPLACES.map((m) => m.id);
+    const { listings, reports } = await scanAll(ids, body.query ?? '');
+    sendJson(res, 200, { listings, reports, count: listings.length, scannedAt: new Date().toISOString() });
+    return true;
+  }
+
+  return false;
+}
+
+async function serveFile(res, filePath, immutable) {
+  try {
+    const data = await readFile(filePath);
+    res.writeHead(200, {
+      'content-type': MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream',
+      'content-length': data.length,
+      'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    });
+    res.end(data);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+
+  if (url.pathname.startsWith('/api/')) {
+    try {
+      const handled = await handleApi(req, res, url);
+      if (handled) return;
+    } catch (error) {
+      sendJson(res, 500, { error: error instanceof Error ? error.message : 'Internal error' });
+      return;
+    }
+    sendJson(res, 404, { error: 'Unknown endpoint' });
+    return;
+  }
+
+  const requested = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+  const target = join(DIST, requested);
+
+  try {
+    const info = await stat(target);
+    if (info.isFile()) {
+      await serveFile(res, target, requested.startsWith('/_expo/static/'));
+      return;
+    }
+    if (info.isDirectory()) {
+      const index = join(target, 'index.html');
+      try {
+        await stat(index);
+        await serveFile(res, index, false);
+        return;
+      } catch {
+        // fall through to the SPA entry
+      }
+    }
+  } catch {
+    // unknown path -> SPA entry
+  }
+
+  await serveFile(res, join(DIST, 'index.html'), false);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`CardEdge listening on http://${HOST}:${PORT}`);
+});
