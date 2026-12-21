@@ -167,11 +167,19 @@ export default function ConnectorsScreen() {
       )}
 
       <View style={styles.localCard}>
-        <Text style={styles.localTitle}>Free &amp; unlimited: run the scanner on your own computer</Text>
+        <Text style={styles.localTitle}>Free &amp; unlimited: scan peer-to-peer from this phone</Text>
         <Text style={styles.localText}>
           Mercari, Depop, Poshmark, Vinted, OfferUp and Whatnot block cloud servers (403), but they allow your
-          home connection. Run the scanner on your own machine and it pushes real listings straight into this
-          app — no API key, no proxy, no credits, no limits.
+          home connection. CardEdge opens each marketplace inside the app on this device and scores the real
+          listings it sees — no API key, no proxy, no credits, no limits. Just run a scan on your phone.
+        </Text>
+      </View>
+
+      <View style={styles.localCard}>
+        <Text style={styles.localTitle}>Alternative: run the scanner on your own computer</Text>
+        <Text style={styles.localText}>
+          If you prefer a desktop browser, run the bundled scanner locally. It pushes real listings straight
+          into this app through the ingest endpoint.
         </Text>
         <View style={styles.stepRow}>
           <Text style={styles.stepNum}>1</Text>

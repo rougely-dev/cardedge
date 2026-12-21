@@ -64,6 +64,28 @@ const SPORT_KEYWORDS: Record<string, string[]> = {
   Wrestling: ['wrestling', 'wwe', 'aew'],
 };
 
+/** Common nicknames and short names used in marketplace listing titles. */
+const PLAYER_ALIASES: Record<string, string[]> = {
+  'victor wembanyama': ['wemby', 'wemby wembanyama', 'wembanyama'],
+  'nikola jokic': ['jokic', 'joker'],
+  'erling haaland': ['haaland', 'erling'],
+  'kylian mbappe': ['mbappe', 'kyrian'],
+  'lionel messi': ['messi', 'leo messi'],
+  'vinicius junior': ['vini', 'vinicius jr'],
+  'shohei ohtani': ['ohtani', 'shohei'],
+  'mike trout': ['trout'],
+  'aaron judge': ['judge'],
+  'jalen hurts': ['hurts'],
+};
+
+function aliasesFor(player: string): string[] {
+  const key = player
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return PLAYER_ALIASES[key] ?? [];
+}
+
 function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -95,9 +117,11 @@ export function scoreCard(card: CatalogCard, text: string): CardSignals {
   const surname = surnameOf(card.identity.player);
   const firstName = player.split(' ')[0];
 
+  const aliases = aliasesFor(card.identity.player);
   const playerHit =
     haystack.includes(player) ||
     tokens.includes(surname) ||
+    aliases.some((alias) => haystack.includes(alias)) ||
     (firstName.length > 3 && haystack.includes(firstName));
   const yearHit = haystack.includes(String(card.identity.year));
   const setHit = SET_KEYWORDS.some(

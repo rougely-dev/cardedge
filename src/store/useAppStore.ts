@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { MARKETPLACES } from '@/src/constants/marketplaces';
 import { fetchScan } from '@/src/lib/apiClient';
+import { scanDeviceMarkets } from '@/src/lib/adapters/device';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { scoreAll } from '@/src/lib/roi';
 import { matchesTokens } from '@/src/lib/normalize';
@@ -26,6 +27,8 @@ export interface ScanState {
   source?: 'live' | 'mixed' | 'demo' | 'bundled';
   liveSources: string[];
   demoSources: string[];
+  /** Peer-to-peer marketplaces that were scanned on this phone. */
+  deviceSources: string[];
   /** Upstream marketplace requests made during the last scan (proxy credits used). */
   upstreamFetches: number;
   scanned: MarketplaceId[];
@@ -89,6 +92,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     listingsFound: 0,
     liveSources: [],
     demoSources: [],
+    deviceSources: [],
     upstreamFetches: 0,
   },
 
@@ -155,6 +159,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         listingsFound: 0,
         liveSources: [],
         demoSources: [],
+        deviceSources: [],
         upstreamFetches: 0,
       },
     });
@@ -164,8 +169,21 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set((s) => ({ scan: { ...s.scan, scanned: [...s.scan.scanned, id] } }));
     }
 
-    const response = await fetchScan(enabled, get().filters.query);
-    const scored = scoreAll(response.listings);
+    const query = get().filters.query;
+    const response = await fetchScan(enabled, query);
+
+    // Peer-to-peer marketplaces refuse datacenter IPs, so on a phone they are
+    // scanned from the device itself through the in-app browser.
+    const device = await scanDeviceMarkets(enabled, query, (id) =>
+      set((s) => ({ scan: { ...s.scan, active: id } }))
+    );
+
+    const listings = [...response.listings, ...device.listings];
+    const liveSources = [...new Set([...response.liveSources, ...device.liveSources])];
+    const demoSources = response.demoSources.filter((id) => !liveSources.includes(id));
+    const source = liveSources.length ? (demoSources.length ? 'mixed' : 'live') : response.source;
+    const scored = scoreAll(listings);
+    const deviceSources = [...device.liveSources];
 
     set({
       results: scored,
@@ -176,10 +194,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
         lastScanAt: response.scannedAt,
         durationMs: Date.now() - started,
         listingsFound: scored.length,
-        source: response.source,
-        liveSources: response.liveSources,
-        demoSources: response.demoSources,
-        upstreamFetches: response.upstreamFetches,
+        source,
+        liveSources,
+        demoSources,
+        deviceSources,
+        upstreamFetches: response.upstreamFetches + device.upstreamFetches,
       },
     });
   },

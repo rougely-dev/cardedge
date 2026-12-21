@@ -157,6 +157,12 @@ export default function OpportunityFeed() {
                 </Text>
               ) : null}
 
+              {scan.status === 'done' && scan.deviceSources.length > 0 ? (
+                <Text style={styles.fetchMeta}>
+                  Scanned on this phone: {scan.deviceSources.map(labelFor).join(', ')}
+                </Text>
+              ) : null}
+
 
               {scan.status === 'scanning' ? (
                 <View style={styles.scanBanner}>

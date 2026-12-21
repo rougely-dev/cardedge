@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Redirect, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
+import DeviceScanHost from '@/src/lib/adapters/device/DeviceScanHost';
 import { hydrateStore, persistStore, useAppStore } from '@/src/store/useAppStore';
 
 export default function RootLayout() {
@@ -22,6 +23,7 @@ export default function RootLayout() {
         <Stack.Screen name="+not-found" />
       </Stack>
       {onboarded ? null : <Redirect href="/onboarding" />}
+      <DeviceScanHost />
       <StatusBar style="light" />
     </>
   );

@@ -113,8 +113,21 @@ export default function SourcesScreen() {
             <View style={styles.note}>
               <Store size={15} color={colors.accent} />
               <Text style={styles.noteText}>
-                Sources marked LIVE pull real listings from a marketplace API. Sources marked SAMPLE use the
-                bundled demonstration dataset until a connector with API credentials is configured.
+                Sources marked LIVE pull real listings. Sources marked SAMPLE use the bundled demonstration
+                dataset until a connector with API credentials is configured.
+              </Text>
+            </View>
+
+            <View style={styles.phoneCard}>
+              <Text style={styles.phoneTitle}>Free &amp; unlimited: scan peer-to-peer from this phone</Text>
+              <Text style={styles.phoneText}>
+                Mercari, Depop, Poshmark, Vinted, OfferUp and Whatnot block cloud servers outright, but they
+                allow a normal phone on your home connection. CardEdge opens each marketplace inside the app on
+                this device, reads the real listings and scores them here — no API key, no proxy, no credits.
+              </Text>
+              <Text style={styles.phoneNote}>
+                Run a scan with the app open on your phone and those sources flip to LIVE with real asking
+                prices, sellers and listing links.
               </Text>
             </View>
 
@@ -137,12 +150,13 @@ export default function SourcesScreen() {
               </Text>
               <Text style={styles.guideStep}>
                 4. Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot and Facebook Groups block cloud servers
-                outright. To pull real listings from those, add a residential proxy key to Render — either
+                outright. On a phone they work fine — CardEdge scans them from this device for free. To pull
+                real listings from the hosted server instead, add a residential proxy key to Render — either
                 SCRAPINGBEE_API_KEY, or NOVADA_API_KEY together with NOVADA_PROXY_URL.
               </Text>
               <Text style={styles.guideStep}>
-                Without a proxy those sources stay on the sample dataset, but their buttons still open a real
-                search on the marketplace for the exact card.
+                Without either the phone scanner or a proxy those sources stay on the sample dataset, but their
+                buttons still open a real search on the marketplace for the exact card.
               </Text>
             </View>
           </View>
@@ -182,6 +196,18 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   noteText: { ...typography.small, color: colors.textMuted, fontSize: 11, flex: 1, lineHeight: 16 },
+  phoneCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: 6,
+  },
+  phoneTitle: { ...typography.h3, color: colors.accent, fontSize: 14 },
+  phoneText: { ...typography.small, color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
+  phoneNote: { ...typography.small, color: colors.textFaint, fontSize: 10.5, lineHeight: 15 },
   connectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
