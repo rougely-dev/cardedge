@@ -7,6 +7,8 @@
  *
  * Usage:
  *   RENDER_API_KEY=... node scripts/render.mjs services
+ *   RENDER_API_KEY=... node scripts/render.mjs owners
+ *   RENDER_API_KEY=... node scripts/render.mjs create-web [name] [repo] [branch]
  *   RENDER_API_KEY=... node scripts/render.mjs env <serviceId> KEY=VALUE KEY2=VALUE2
  *   RENDER_API_KEY=... node scripts/render.mjs env-list <serviceId>
  *   RENDER_API_KEY=... node scripts/render.mjs deploy <serviceId> [commitId]
@@ -70,6 +72,58 @@ async function listServices() {
   }
   if (!list.length) console.log('No services found.');
   return list;
+}
+
+async function listOwners() {
+  const owners = await api('/owners');
+  const list = Array.isArray(owners) ? owners : owners.owners ?? [];
+  for (const o of list) {
+    console.log(`${o.id}  ${o.name ?? ''}  ${o.type ?? ''}`);
+  }
+  if (!list.length) console.log('No workspaces found.');
+  return list;
+}
+
+async function createWebService(name, repo, branch) {
+  const owners = await api('/owners');
+  const list = Array.isArray(owners) ? owners : owners.owners ?? [];
+  if (!list.length) throw new Error('No Render workspace available for this key.');
+  const ownerId = list[0].id;
+
+  const payload = {
+    type: 'web',
+    name,
+    ownerId,
+    repo,
+    branch,
+    autoDeployTrigger: 'commit',
+    serviceDetails: {
+      runtime: 'node',
+      plan: 'free',
+      region: 'oregon',
+      buildCommand: 'npm install --no-audit --no-fund --legacy-peer-deps && npm run build:all',
+      startCommand: 'npm run start',
+      healthCheckPath: '/api/health',
+      renderSubdomainPolicy: 'enabled',
+    },
+    envVars: [
+      { key: 'NODE_VERSION', value: '20.18.0' },
+      { key: 'NODE_ENV', value: 'production' },
+      { key: 'EBAY_CLIENT_ID', value: '' },
+      { key: 'EBAY_CLIENT_SECRET', value: '' },
+      { key: 'ETSY_API_KEY', value: '' },
+      { key: 'NOVADA_API_KEY', value: '' },
+      { key: 'NOVADA_PROXY_URL', value: '' },
+      { key: 'SCRAPINGBEE_API_KEY', value: '' },
+      { key: 'RENDER_API_KEY', value: '' },
+      { key: 'INGEST_TOKEN', value: '' },
+    ],
+  };
+
+  const created = await api('/services', { method: 'POST', body: JSON.stringify(payload) });
+  console.log(`Created service: ${created.id} ${created.name}`);
+  console.log(`URL: ${created.serviceDetails?.url ?? ''}`);
+  return created;
 }
 
 async function findByName(name) {
@@ -164,6 +218,8 @@ async function tail(serviceId) {
 
 const commands = {
   services: () => listServices(),
+  owners: () => listOwners(),
+  'create-web': () => createWebService(args[0] ?? 'cardedge-web', args[1] ?? 'https://github.com/rougely-dev/cardedge', args[2] ?? 'master'),
   'by-name': () => findByName(args[0]),
   env: () => setEnv(args[0], args.slice(1)),
   'env-list': () => listEnv(args[0]),

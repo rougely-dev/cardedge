@@ -42,7 +42,7 @@ const getArg = (name, fallback) => {
 };
 const hasFlag = (name) => args.includes(`--${name}`);
 
-const POST_URL = getArg('post', process.env.CARDEDGE_URL ?? 'https://cardedge.onrender.com');
+const POST_URL = getArg('post', process.env.CARDEDGE_URL ?? '__CARDEDGE_ORIGIN__');
 const INGEST_TOKEN = getArg('token', process.env.CARDEDGE_INGEST_TOKEN ?? '');
 const QUERY = getArg('query', '');
 const DRY_RUN = hasFlag('dry-run');

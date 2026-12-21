@@ -1,11 +1,12 @@
 services:
   - type: web
-    name: cardedge
+    name: cardedge-web
     runtime: node
     plan: free
     region: oregon
     branch: master
-    autoDeploy: true
+    autoDeployTrigger: commit
+    renderSubdomainPolicy: enabled
     buildCommand: npm install --no-audit --no-fund --legacy-peer-deps && npm run build:all
     startCommand: npm run start
     healthCheckPath: /api/health

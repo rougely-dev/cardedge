@@ -179,6 +179,23 @@ async function serveFile(res, filePath, immutable) {
   }
 }
 
+async function serveScanner(res, origin) {
+  try {
+    const data = await readFile(join(DIST, 'local-scanner.mjs'), 'utf8');
+    const body = data.replaceAll('__CARDEDGE_ORIGIN__', origin);
+    const payload = Buffer.from(body, 'utf8');
+    res.writeHead(200, {
+      'content-type': 'text/javascript; charset=utf-8',
+      'content-length': payload.length,
+      'cache-control': 'no-cache',
+    });
+    res.end(payload);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
 
@@ -191,6 +208,13 @@ const server = createServer(async (req, res) => {
       return;
     }
     sendJson(res, 404, { error: 'Unknown endpoint' });
+    return;
+  }
+
+  if (url.pathname === '/local-scanner.mjs') {
+    const forwardedProto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
+    const proto = forwardedProto || 'https';
+    await serveScanner(res, `${proto}://${req.headers.host ?? 'localhost'}`);
     return;
   }
 
