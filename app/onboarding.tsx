@@ -50,14 +50,14 @@ export default function OnboardingScreen() {
             </View>
             <Text style={styles.title}>CardEdge</Text>
             <Text style={styles.subtitle}>
-              We scan every listing across the places people actually sell cards — Mercari, Depop, Facebook
-              Marketplace, OfferUp, Poshmark, eBay, Whatnot, Craigslist, Vinted and more — then match each one to
-              recent sold comps to find the biggest mispriced deals.
+              We scan listings across the places people actually sell cards — Mercari, Depop, Facebook Marketplace,
+              OfferUp, Poshmark, eBay, Whatnot, Craigslist, Vinted and more — then match each one to recent sold
+              comps to find the biggest mispriced deals.
             </Text>
             <View style={styles.bullets}>
               {[
                 '18 marketplaces scanned in parallel',
-                'AI vision + text matching to identify the exact card',
+                'Live listings where a marketplace API is connected',
                 'ROI ranked after platform fees and shipping',
               ].map((b) => (
                 <View key={b} style={styles.bullet}>

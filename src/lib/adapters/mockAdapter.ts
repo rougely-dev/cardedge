@@ -96,6 +96,7 @@ export class MockMarketplaceAdapter implements MarketplaceAdapter {
       watchers: raw.watchers,
       location: raw.location,
       photoQuality: raw.photoQuality,
+      live: false,
     };
   }
 }

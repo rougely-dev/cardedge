@@ -434,6 +434,33 @@ function identifyCard(scan, hint) {
   };
 }
 
+// src/lib/marketplaceLinks.ts
+var SEARCH_BUILDERS = {
+  ebay: (t) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${t.player} ${t.year} ${t.set} #${t.cardNumber}`)}`,
+  mercari: (t) => `https://www.mercari.com/search?keyword=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  depop: (t) => `https://www.depop.com/search/?q=${encodeURIComponent(`${t.player} card`)}`,
+  "facebook-marketplace": (t) => `https://www.facebook.com/marketplace/search/?query=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  whatnot: (t) => `https://www.whatnot.com/search?query=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  poshmark: (t) => `https://www.poshmark.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  offerup: (t) => `https://www.offerup.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  craigslist: (t) => `https://www.craigslist.org/search/sss?query=${encodeURIComponent(`${t.player} ${t.set}`)}&sort=date`,
+  vinted: (t) => `https://www.vinted.com/catalog?search_text=${encodeURIComponent(`${t.player} card`)}`,
+  "facebook-groups": (t) => `https://www.facebook.com/search/groups/?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  myslabs: (t) => `https://www.myslabs.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  comc: (t) => `https://www.comc.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  cardmarket: (t) => `https://www.cardmarket.com/en/Search/Result?searchText=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  tcgplayer: (t) => `https://www.tcgplayer.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}&productType=Cards`,
+  goldin: (t) => `https://www.goldin.com/auctions/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  "fanatics-collect": (t) => `https://www.fanaticscollect.com/en/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
+  etsy: (t) => `https://www.etsy.com/search?q=${encodeURIComponent(`${t.player} ${t.set} card`)}`,
+  amazon: (t) => `https://www.amazon.com/s?k=${encodeURIComponent(`${t.player} ${t.set} ${t.cardNumber}`)}`
+};
+function marketplaceSearchUrl(marketplace, terms) {
+  const build = SEARCH_BUILDERS[marketplace];
+  if (!build) return `https://www.google.com/search?q=${encodeURIComponent(terms.player)}`;
+  return build(terms);
+}
+
 // src/lib/mock.ts
 var SELLERS = [
   "card_sam_92",
@@ -623,7 +650,13 @@ function buildMockListings(seed = 99) {
         description,
         price: ask,
         shipping,
-        url: `https://${marketplace.id}.example.com/listing/${counter}`,
+        url: marketplaceSearchUrl(marketplace.id, {
+          player: match.identity.player,
+          year: match.identity.year,
+          set: match.identity.set,
+          cardNumber: match.identity.cardNumber,
+          parallel: match.identity.parallel
+        }),
         seller: SELLERS[Math.floor(rng() * SELLERS.length)],
         sellerRating: Math.round((3.6 + rng() * 1.4) * 10) / 10,
         sellerSales: 3 + Math.floor(rng() * 220),
@@ -637,7 +670,8 @@ function buildMockListings(seed = 99) {
         imageSeed: (card2.liquidity * 31 + counter * 17) % 997,
         watchers: Math.floor(rng() * 40),
         location: LOCATIONS[Math.floor(rng() * LOCATIONS.length)],
-        photoQuality: scan.photoQuality
+        photoQuality: scan.photoQuality,
+        live: false
       });
     }
   });
@@ -686,30 +720,259 @@ function matchesTokens(haystack, query) {
   return q.split(/\s+/).every((token) => hay.includes(token));
 }
 
+// src/lib/adapters/live/ebay.ts
+var TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token";
+var BROWSE_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search";
+var SCOPE = "https://api.ebay.com/oauth/api_scope";
+function ebayCredentialsFromEnv(env) {
+  const clientId = env.EBAY_CLIENT_ID?.trim();
+  const clientSecret = env.EBAY_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) return null;
+  return { clientId, clientSecret };
+}
+var tokenCache = null;
+async function accessToken(creds) {
+  if (tokenCache && tokenCache.expiresAt > Date.now() + 3e4) return tokenCache.token;
+  const basic = Buffer.from(`${creds.clientId}:${creds.clientSecret}`).toString("base64");
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${basic}`,
+      "content-type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      scope: SCOPE
+    }).toString()
+  });
+  if (!res.ok) throw new Error(`eBay auth failed (${res.status})`);
+  const data = await res.json();
+  tokenCache = { token: data.access_token, expiresAt: Date.now() + data.expires_in * 1e3 };
+  return tokenCache.token;
+}
+var GRADE_PATTERNS = [
+  { pattern: /\bPSA\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "PSA", grade: 0 },
+  { pattern: /\bBGS\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "BGS", grade: 0 },
+  { pattern: /\bCGC\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "CGC", grade: 0 },
+  { pattern: /\bSGC\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "SGC", grade: 0 }
+];
+function gradingFromTitle(title) {
+  for (const { pattern, grader } of GRADE_PATTERNS) {
+    const match = pattern.exec(title);
+    if (match) {
+      const raw = Number.parseFloat(match[1]);
+      if (!Number.isNaN(raw)) {
+        const grade = Math.floor(raw);
+        const sub = raw % 1 ? String(Math.round(raw % 1 * 10)) : void 0;
+        return { condition: "graded", grading: { grader, grade, sub } };
+      }
+    }
+  }
+  return { condition: "raw", grading: { grader: "Raw" } };
+}
+async function searchEbay(creds, query, options = {}) {
+  const token = await accessToken(creds);
+  const params = new URLSearchParams({
+    q: query,
+    limit: String(Math.min(options.limit ?? 50, 50)),
+    sort: "newlyListed"
+  });
+  const filters = ["buyingOptions:{FIXED_PRICE}"];
+  if (options.minPrice !== void 0) filters.push(`price:[${options.minPrice}]`);
+  if (options.maxPrice !== void 0) filters.push(`price:[${options.maxPrice}]`);
+  params.set("filter", filters.join(","));
+  params.set("fieldgroups", "ITEM_DETAILS");
+  const res = await fetch(`${BROWSE_URL}?${params.toString()}`, {
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }
+  });
+  if (!res.ok) throw new Error(`eBay browse failed (${res.status})`);
+  const data = await res.json();
+  const now = Date.now();
+  return (data.itemSummaries ?? []).map((item) => {
+    const { condition, grading } = gradingFromTitle(item.title ?? "");
+    const shipping = item.shippingOptions?.[0]?.shippingCost?.value ?? 0;
+    const price = item.price?.value ?? 0;
+    return {
+      id: `ebay_${item.itemId}`,
+      marketplace: "ebay",
+      title: item.title ?? "",
+      description: item.title ?? "",
+      price,
+      shipping,
+      url: item.itemWebUrl ?? `https://www.ebay.com/itm/${item.itemId}`,
+      seller: item.seller?.username ?? "eBay seller",
+      sellerRating: 0,
+      sellerSales: 0,
+      condition,
+      grading,
+      photoQuality: "phone",
+      hasFrontPhoto: Boolean(item.image?.imageUrl),
+      hasBackPhoto: false,
+      listedAt: item.itemCreationDate ?? new Date(now).toISOString(),
+      watchers: 0,
+      location: item.itemLocation?.country ?? ""
+    };
+  });
+}
+
+// src/lib/adapters/live/etsy.ts
+var SEARCH_URL = "https://openapi.etsy.com/v3/application/listing/search";
+function etsyCredentialsFromEnv(env) {
+  const apiKey = env.ETSY_API_KEY?.trim();
+  if (!apiKey) return null;
+  return { apiKey };
+}
+function gradingFromTitle2(title) {
+  const patterns = [
+    { pattern: /\bPSA\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "PSA" },
+    { pattern: /\bBGS\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "BGS" },
+    { pattern: /\bCGC\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "CGC" },
+    { pattern: /\bSGC\s*(\d{1,2}(?:\.\d)?)\b/i, grader: "SGC" }
+  ];
+  for (const { pattern, grader } of patterns) {
+    const match = pattern.exec(title);
+    if (match) {
+      const raw = Number.parseFloat(match[1]);
+      if (!Number.isNaN(raw)) {
+        return {
+          condition: "graded",
+          grading: { grader, grade: Math.floor(raw), sub: raw % 1 ? String(Math.round(raw % 1 * 10)) : void 0 }
+        };
+      }
+    }
+  }
+  return { condition: "raw", grading: { grader: "Raw" } };
+}
+async function searchEtsy(creds, query, options = {}) {
+  const params = new URLSearchParams({
+    keywords: query,
+    limit: String(Math.min(options.limit ?? 50, 100)),
+    sort_on: "created",
+    sort_order: "desc"
+  });
+  if (options.minPrice !== void 0) params.set("min_price", String(options.minPrice));
+  if (options.maxPrice !== void 0) params.set("max_price", String(options.maxPrice));
+  const res = await fetch(`${SEARCH_URL}?${params.toString()}`, {
+    headers: { "x-api-key": creds.apiKey }
+  });
+  if (!res.ok) throw new Error(`Etsy search failed (${res.status})`);
+  const data = await res.json();
+  return (data.results ?? []).map((item) => {
+    const { condition, grading } = gradingFromTitle2(item.title ?? "");
+    const divisor = item.price?.divisor ?? 100;
+    const price = (item.price?.amount ?? 0) / (divisor || 100);
+    return {
+      id: `etsy_${item.listing_id}`,
+      marketplace: "etsy",
+      title: item.title ?? "",
+      description: item.description ?? item.title ?? "",
+      price,
+      shipping: 0,
+      url: item.url ?? `https://www.etsy.com/listing/${item.listing_id}`,
+      seller: item.shop?.shop_name ?? "Etsy seller",
+      sellerRating: 0,
+      sellerSales: 0,
+      condition,
+      grading,
+      photoQuality: "phone",
+      hasFrontPhoto: true,
+      hasBackPhoto: false,
+      listedAt: item.creation_timestamp ? new Date(item.creation_timestamp * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString(),
+      watchers: 0,
+      location: ""
+    };
+  });
+}
+
 // src/server/entry.ts
+function matchListing(listing) {
+  const match = identifyCard({
+    title: listing.title,
+    description: listing.description,
+    photoQuality: listing.photoQuality,
+    hasFrontPhoto: true,
+    hasBackPhoto: false
+  });
+  return { ...listing, cardId: match.cardId, identity: match.identity, matchConfidence: match.confidence };
+}
+function toListing(raw) {
+  return {
+    id: raw.id,
+    marketplace: raw.marketplace,
+    title: raw.title,
+    description: raw.description,
+    price: raw.price,
+    shipping: raw.shipping,
+    url: raw.url,
+    seller: raw.seller,
+    sellerRating: raw.sellerRating,
+    sellerSales: raw.sellerSales,
+    condition: raw.condition,
+    grading: raw.grading,
+    identity: { player: "", year: 0, set: "", cardNumber: "", parallel: "Base", sport: "Baseball" },
+    cardId: "",
+    matchConfidence: 0,
+    matchReasons: [],
+    listedAt: raw.listedAt,
+    imageSeed: 0,
+    watchers: raw.watchers,
+    location: raw.location,
+    photoQuality: raw.photoQuality,
+    live: true
+  };
+}
 async function scanAll(marketplaceIds, query = "") {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id)) : [...allowed];
   const started = Date.now();
-  const listings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter(
+  const env = process.env;
+  const ebayCreds = ebayCredentialsFromEnv(env);
+  const etsyCreds = etsyCredentialsFromEnv(env);
+  const listings = [];
+  const liveMarketplaces = /* @__PURE__ */ new Set();
+  const runLive = async (marketplace, search) => {
+    const terms = query.trim() ? [query.trim()] : CATALOG.slice(0, 6).map((c) => `${c.identity.player} ${c.identity.set} #${c.identity.cardNumber}`);
+    const raw = [];
+    for (const term of terms) {
+      try {
+        raw.push(...await search(term));
+      } catch {
+      }
+    }
+    const seen = /* @__PURE__ */ new Set();
+    for (const item of raw) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      const matched = matchListing(toListing(item));
+      if (matched.matchConfidence >= 0.45) {
+        listings.push(matched);
+        liveMarketplaces.add(marketplace);
+      }
+    }
+  };
+  if (ebayCreds && ids.includes("ebay")) {
+    await runLive("ebay", (term) => searchEbay(ebayCreds, term, { limit: 20 }));
+  }
+  if (etsyCreds && ids.includes("etsy")) {
+    await runLive("etsy", (term) => searchEtsy(etsyCreds, term, { limit: 30 }));
+  }
+  const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)).filter(
     (l) => matchesTokens(
       `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber} ${l.identity.parallel}`,
       query
     )
-  ).map((l) => {
-    const match = identifyCard({
-      title: l.title,
-      description: l.description,
-      photoQuality: l.photoQuality,
-      hasFrontPhoto: true,
-      hasBackPhoto: false
-    });
-    return scoreListing({ ...l, cardId: match.cardId, identity: match.identity, matchConfidence: match.confidence });
-  });
+  ).map((l) => matchListing({ ...l, live: false }));
+  const all = [...listings, ...demoListings].map((l) => scoreListing(l));
   return {
-    listings,
-    reports: ids.map((id) => ({ marketplace: id, found: listings.filter((l) => l.marketplace === id).length })),
-    durationMs: Date.now() - started
+    listings: all,
+    reports: ids.map((id) => ({
+      marketplace: id,
+      found: all.filter((l) => l.marketplace === id).length,
+      live: liveMarketplaces.has(id)
+    })),
+    durationMs: Date.now() - started,
+    liveSources: [...liveMarketplaces],
+    demoSources: ids.filter((id) => !liveMarketplaces.has(id))
   };
 }
 function marketplaceCatalogue() {

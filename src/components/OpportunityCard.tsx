@@ -49,6 +49,12 @@ export default function OpportunityCard({
             {listing.shipping === 0 ? (
               <Pill label="FREE SHIP" color={colors.blue} bg="#12243C" compact />
             ) : null}
+            <Pill
+              label={listing.live ? 'LIVE' : 'SAMPLE'}
+              color={listing.live ? colors.green : colors.textFaint}
+              bg={listing.live ? colors.greenSoft : colors.surfaceAlt}
+              compact
+            />
           </View>
           <Text style={styles.title} numberOfLines={2}>
             {listing.identity.player} · {listing.identity.year} {listing.identity.set}

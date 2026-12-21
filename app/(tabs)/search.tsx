@@ -61,7 +61,8 @@ export default function SearchScreen() {
   };
 
   const onPhotoScan = async () => {
-    const match = await identifyFromPhoto('upload://card-photo.jpg', '2023 Prizm Victor Wembanyama');
+    const hint = text.trim() || '2023 Prizm Victor Wembanyama';
+    const match = await identifyFromPhoto('upload://card-photo.jpg', hint);
     setPhotoResult({
       title: `${match.identity.player} ${match.identity.year} ${match.identity.set} #${match.identity.cardNumber}`,
       confidence: match.confidence,
@@ -112,7 +113,7 @@ export default function SearchScreen() {
             <View style={styles.flex}>
               <Text style={styles.photoTitle}>{photoResult.title}</Text>
               <Text style={styles.photoMeta}>
-                AI vision match · {Math.round(photoResult.confidence * 100)}% confidence · results filtered to this card
+                Photo match · {Math.round(photoResult.confidence * 100)}% confidence · results filtered to this card
               </Text>
             </View>
             <Pressable onPress={() => setPhotoResult(null)}>

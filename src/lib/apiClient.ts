@@ -2,19 +2,23 @@ import { ADAPTERS } from '@/src/lib/adapters';
 import { identifyCard } from '@/src/lib/ai';
 import { Listing, MarketplaceId } from '@/src/types';
 
+export type ScanSource = 'live' | 'mixed' | 'demo' | 'bundled';
+
 export interface ScanResponse {
   listings: Listing[];
-  reports: { marketplace: MarketplaceId; found: number; durationMs?: number; error?: string }[];
+  reports: { marketplace: MarketplaceId; found: number; durationMs?: number; error?: string; live?: boolean }[];
   scannedAt: string;
-  source: 'api' | 'bundled';
+  source: ScanSource;
+  liveSources: string[];
+  demoSources: string[];
 }
 
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 12000;
 
 /**
- * Prefers the deployed server API (which can run live marketplace connectors)
- * and transparently falls back to the bundled connectors when the API is not
- * reachable — e.g. in the Expo dev client or a static export.
+ * Prefers the deployed server API (which runs live marketplace connectors with
+ * server-side credentials) and transparently falls back to the bundled sample
+ * dataset when the API is unreachable — e.g. in the Expo dev client.
  */
 export async function fetchScan(
   marketplaces: MarketplaceId[],
@@ -32,7 +36,14 @@ export async function fetchScan(
     const res = await fetch(`/api/scan?${params.toString()}`, { signal: controller.signal });
     if (!res.ok) throw new Error(`API responded ${res.status}`);
     const data = await res.json();
-    return { ...data, source: 'api' };
+    const liveSources: string[] = data.liveSources ?? [];
+    const demoSources: string[] = data.demoSources ?? [];
+    const source: ScanSource = liveSources.length
+      ? demoSources.length
+        ? 'mixed'
+        : 'live'
+      : 'demo';
+    return { ...data, source, liveSources, demoSources };
   } catch {
     return bundledScan(marketplaces, query);
   } finally {
@@ -77,5 +88,7 @@ export async function bundledScan(marketplaces: MarketplaceId[], query = ''): Pr
     })),
     scannedAt: new Date().toISOString(),
     source: 'bundled',
+    liveSources: [],
+    demoSources: marketplaces,
   };
 }

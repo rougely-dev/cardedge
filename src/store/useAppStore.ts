@@ -22,7 +22,10 @@ export interface Filters {
 
 export interface ScanState {
   status: 'idle' | 'scanning' | 'done';
-  source?: 'api' | 'bundled';
+  /** 'live' = every result came from a live marketplace API, 'mixed' = live + demo, 'demo' = sample dataset only. */
+  source?: 'live' | 'mixed' | 'demo' | 'bundled';
+  liveSources: string[];
+  demoSources: string[];
   scanned: MarketplaceId[];
   active: MarketplaceId | null;
   lastScanAt: string | null;
@@ -82,6 +85,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     lastScanAt: null,
     durationMs: 0,
     listingsFound: 0,
+    liveSources: [],
+    demoSources: [],
   },
 
   completeOnboarding: () => set({ onboarded: true }),
@@ -138,7 +143,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const enabled = get().enabled;
     const started = Date.now();
     set({
-      scan: { status: 'scanning', scanned: [], active: enabled[0] ?? null, lastScanAt: null, durationMs: 0, listingsFound: 0 },
+      scan: {
+        status: 'scanning',
+        scanned: [],
+        active: enabled[0] ?? null,
+        lastScanAt: null,
+        durationMs: 0,
+        listingsFound: 0,
+        liveSources: [],
+        demoSources: [],
+      },
     });
 
     for (const id of enabled) {
@@ -159,6 +173,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
         durationMs: Date.now() - started,
         listingsFound: scored.length,
         source: response.source,
+        liveSources: response.liveSources,
+        demoSources: response.demoSources,
       },
     });
   },

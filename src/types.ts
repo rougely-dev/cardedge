@@ -96,6 +96,8 @@ export interface Listing {
   watchers: number;
   location: string;
   photoQuality: 'phone' | 'scanned' | 'stock';
+  /** True when the listing came from a live marketplace API rather than the bundled sample dataset. */
+  live: boolean;
 }
 
 export interface ScoredListing extends Listing {

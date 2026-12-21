@@ -122,18 +122,7 @@ export default function OpportunityFeed() {
                   <Text style={styles.brandSub}>High-ROI sports card radar</Text>
                 </View>
                 <Pressable style={styles.scanBtn} onPress={runScan} disabled={scan.status === 'scanning'}>
-                  {scan.source ? (
-                <View style={styles.sourceRow}>
-                  <View style={[styles.sourceDot, { backgroundColor: scan.source === 'api' ? colors.green : colors.amber }]} />
-                  <Text style={styles.sourceText}>
-                    {scan.source === 'api'
-                      ? 'Live server scan — marketplace connectors running server-side'
-                      : 'Bundled dataset — live connectors unavailable, using packaged listings'}
-                  </Text>
-                </View>
-              ) : null}
-
-              {scan.status === 'scanning' ? (
+                  {scan.status === 'scanning' ? (
                     <ActivityIndicator size="small" color={colors.bg} />
                   ) : (
                     <Radar size={18} color={colors.bg} />
@@ -143,14 +132,23 @@ export default function OpportunityFeed() {
 
               {scan.source ? (
                 <View style={styles.sourceRow}>
-                  <View style={[styles.sourceDot, { backgroundColor: scan.source === 'api' ? colors.green : colors.amber }]} />
-                  <Text style={styles.sourceText}>
-                    {scan.source === 'api'
-                      ? 'Live server scan — marketplace connectors running server-side'
-                      : 'Bundled dataset — live connectors unavailable, using packaged listings'}
-                  </Text>
+                  <View
+                    style={[
+                      styles.sourceDot,
+                      {
+                        backgroundColor:
+                          scan.source === 'live'
+                            ? colors.green
+                            : scan.source === 'mixed'
+                              ? colors.amber
+                              : colors.textFaint,
+                      },
+                    ]}
+                  />
+                  <Text style={styles.sourceText}>{scanStatusLabel(scan)}</Text>
                 </View>
               ) : null}
+
 
               {scan.status === 'scanning' ? (
                 <View style={styles.scanBanner}>
@@ -230,6 +228,22 @@ export default function OpportunityFeed() {
       />
     </View>
   );
+}
+
+function scanStatusLabel(scan: { source?: string; liveSources: string[]; demoSources: string[] }): string {
+  const live = scan.liveSources.length;
+  const demo = scan.demoSources.length;
+  if (scan.source === 'live') {
+    return `Live data — ${scan.liveSources.map(labelFor).join(', ')}`;
+  }
+  if (scan.source === 'mixed') {
+    return `Live: ${scan.liveSources.map(labelFor).join(', ')} · Sample data for ${demo} other source${demo === 1 ? '' : 's'}`;
+  }
+  return 'Sample dataset — no live marketplace credentials configured yet';
+}
+
+function labelFor(id: string): string {
+  return MARKETPLACE_MAP[id as keyof typeof MARKETPLACE_MAP]?.name ?? id;
 }
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {

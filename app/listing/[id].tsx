@@ -72,7 +72,15 @@ export default function ListingDetailScreen() {
           seed={listing.imageSeed}
         />
         <View style={styles.topInfo}>
-          <SourceBadge id={listing.marketplace} showHobby />
+          <View style={styles.badgeRow}>
+            <SourceBadge id={listing.marketplace} showHobby />
+            <Pill
+              label={listing.live ? 'LIVE LISTING' : 'SAMPLE LISTING'}
+              color={listing.live ? colors.green : colors.textMuted}
+              bg={listing.live ? colors.greenSoft : colors.surfaceAlt}
+              compact
+            />
+          </View>
           <Text style={styles.player}>{listing.identity.player}</Text>
           <Text style={styles.cardLine}>
             {listing.identity.year} {listing.identity.set} #{listing.identity.cardNumber}
@@ -113,6 +121,10 @@ export default function ListingDetailScreen() {
           <Comp label="HIGH" value={`$${Math.round(listing.comps.high).toLocaleString()}`} />
           <Comp label="SOLD 90D" value={String(listing.comps.count)} />
         </View>
+        <Text style={styles.compsNote}>
+          Comps come from the bundled sold-price catalog for this card — a live sold-feed connector is not
+          enabled yet.
+        </Text>
       </View>
 
       <View style={styles.section}>
@@ -154,7 +166,7 @@ export default function ListingDetailScreen() {
                 ]}
               />
             </View>
-            <Text style={styles.confMeta}>AI vision + text match</Text>
+            <Text style={styles.confMeta}>Text + print-line matching</Text>
           </View>
         </View>
         {listing.matchReasons.map((r) => (
@@ -190,7 +202,9 @@ export default function ListingDetailScreen() {
       <View style={styles.actions}>
         <Pressable style={styles.primaryBtn} onPress={openListing}>
           <ExternalLink size={16} color={colors.bg} />
-          <Text style={styles.primaryText}>View listing on {marketplace.name}</Text>
+          <Text style={styles.primaryText}>
+            {listing.live ? `View listing on ${marketplace.name}` : `Search ${marketplace.name} for this card`}
+          </Text>
         </Pressable>
         <Pressable style={styles.secondaryBtn} onPress={() => toggleWatch(listing.cardId)}>
           <Bookmark size={16} color={watched ? colors.green : colors.text} fill={watched ? colors.green : 'none'} />
@@ -246,6 +260,7 @@ const styles = StyleSheet.create({
   missingTitle: { ...typography.h3, color: colors.text },
   top: { flexDirection: 'row', gap: spacing.lg },
   topInfo: { flex: 1 },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   player: { ...typography.h1, color: colors.text, fontSize: 22, marginTop: spacing.sm },
   cardLine: { ...typography.body, color: colors.textMuted, marginTop: 2 },
   cardLineSub: { ...typography.small, color: colors.textFaint, marginTop: 2 },
@@ -279,6 +294,7 @@ const styles = StyleSheet.create({
   },
   compValue: { color: colors.text, fontSize: 15, fontWeight: '800' },
   compLabel: { ...typography.tiny, color: colors.textFaint, marginTop: 3 },
+  compsNote: { ...typography.small, color: colors.textFaint, fontSize: 10.5, marginTop: spacing.sm, lineHeight: 15 },
   table: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,

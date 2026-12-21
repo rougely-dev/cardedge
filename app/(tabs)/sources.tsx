@@ -17,11 +17,12 @@ export default function SourcesScreen() {
   const results = useAppStore((s) => s.results);
 
   const stats = useMemo(() => {
-    const map: Record<string, { count: number; best: number }> = {};
+    const map: Record<string, { count: number; best: number; live: boolean }> = {};
     results.forEach((r) => {
-      const s = (map[r.marketplace] ??= { count: 0, best: 0 });
+      const s = (map[r.marketplace] ??= { count: 0, best: 0, live: false });
       s.count += 1;
       s.best = Math.max(s.best, r.roiPct);
+      if (r.live) s.live = true;
     });
     return map;
   }, [results]);
@@ -56,9 +57,15 @@ export default function SourcesScreen() {
               bg={item.hobbyPlatform ? '#241C3D' : colors.greenSoft}
               compact
             />
+            <Pill
+              label={s?.live ? 'LIVE' : 'SAMPLE'}
+              color={s?.live ? colors.green : colors.textFaint}
+              bg={s?.live ? colors.greenSoft : colors.surfaceAlt}
+              compact
+            />
           </View>
           <Text style={styles.meta}>
-            {(s?.count ?? 0)} live listings · best +{(s?.best ?? 0).toFixed(0)}% ROI · fee{' '}
+            {(s?.count ?? 0)} listings · best +{(s?.best ?? 0).toFixed(0)}% ROI · fee{' '}
             {(item.feeRate * 100).toFixed(1)}%{item.feeFlat ? ` + $${item.feeFlat}` : ''} · ship $
             {item.typicalShipping.toFixed(2)}
           </Text>
@@ -100,8 +107,27 @@ export default function SourcesScreen() {
             <View style={styles.note}>
               <Store size={15} color={colors.green} />
               <Text style={styles.noteText}>
-                Casual platforms (Mercari, Depop, FB Marketplace, OfferUp, Poshmark, Craigslist, Vinted, Whatnot)
-                are where sellers most often underprice a card — that's where the biggest ROI lives.
+                Sources marked LIVE pull real listings from a marketplace API. Sources marked SAMPLE use the
+                bundled demonstration dataset until a connector with API credentials is configured.
+              </Text>
+            </View>
+
+            <View style={styles.guide}>
+              <Text style={styles.guideTitle}>Turn on live data</Text>
+              <Text style={styles.guideStep}>
+                1. Create a free eBay developer app at developer.ebay.com → get a Client ID and Client Secret.
+              </Text>
+              <Text style={styles.guideStep}>
+                2. Create a free Etsy developer key at developers.etsy.com for an extra live source.
+              </Text>
+              <Text style={styles.guideStep}>
+                3. In Render: cardedge → Environment → add EBAY_CLIENT_ID, EBAY_CLIENT_SECRET (and ETSY_API_KEY),
+                then Save &amp; Redeploy. No code change needed.
+              </Text>
+              <Text style={styles.guideStep}>
+                Mercari, Depop, Facebook Marketplace, OfferUp, Poshmark, Whatnot, Vinted and Craigslist have no
+                public API and block automated servers, so they stay on the sample dataset — their buttons still
+                open a real search on the marketplace for the exact card.
               </Text>
             </View>
           </View>
@@ -140,6 +166,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   noteText: { ...typography.small, color: colors.textMuted, fontSize: 11, flex: 1, lineHeight: 16 },
+  guide: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: 6,
+  },
+  guideTitle: { ...typography.h3, color: colors.text, fontSize: 14, marginBottom: 2 },
+  guideStep: { ...typography.small, color: colors.textMuted, fontSize: 11, lineHeight: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

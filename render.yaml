@@ -14,9 +14,12 @@ services:
         value: 20.18.0
       - key: NODE_ENV
         value: production
-      # Add live marketplace credentials here (eBay, COMC, Whatnot, ...).
-      # The connectors read these at runtime; no rebuild needed.
+      # eBay Browse API credentials (free developer account at developer.ebay.com).
+      # When set, the eBay source switches from SAMPLE data to LIVE listings.
       - key: EBAY_CLIENT_ID
         sync: false
       - key: EBAY_CLIENT_SECRET
+        sync: false
+      # Etsy API key (free developer account at developers.etsy.com).
+      - key: ETSY_API_KEY
         sync: false

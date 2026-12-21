@@ -1,6 +1,7 @@
 import { CATALOG, CATALOG_MAP, COMPS, compKey, gradeKeyFor, mulberry32 } from '@/src/lib/catalog';
 import { identifyCard, RawScan } from '@/src/lib/ai';
 import { MARKETPLACES, MARKETPLACE_MAP } from '@/src/constants/marketplaces';
+import { marketplaceSearchUrl } from '@/src/lib/marketplaceLinks';
 import { Grading, Listing, MarketplaceId } from '@/src/types';
 
 const SELLERS = [
@@ -224,7 +225,13 @@ export function buildMockListings(seed = 99): Listing[] {
         description,
         price: ask,
         shipping,
-        url: `https://${marketplace.id}.example.com/listing/${counter}`,
+        url: marketplaceSearchUrl(marketplace.id, {
+          player: match.identity.player,
+          year: match.identity.year,
+          set: match.identity.set,
+          cardNumber: match.identity.cardNumber,
+          parallel: match.identity.parallel,
+        }),
         seller: SELLERS[Math.floor(rng() * SELLERS.length)],
         sellerRating: Math.round((3.6 + rng() * 1.4) * 10) / 10,
         sellerSales: 3 + Math.floor(rng() * 220),
@@ -239,6 +246,7 @@ export function buildMockListings(seed = 99): Listing[] {
         watchers: Math.floor(rng() * 40),
         location: LOCATIONS[Math.floor(rng() * LOCATIONS.length)],
         photoQuality: scan.photoQuality,
+        live: false,
       });
     }
   });
