@@ -261,8 +261,32 @@ async function serveScanner(res, origin) {
   }
 }
 
+/**
+ * Mirrors request logs to an external collector (when LOG_SINK is set) so we can
+ * see exactly what the phone asks for. Never blocks the response.
+ */
+function reportRequest(req, url) {
+  const sink = process.env.LOG_SINK?.trim();
+  if (!sink) return;
+  const line = {
+    at: new Date().toISOString(),
+    method: req.method,
+    path: url.pathname,
+    query: url.searchParams.toString(),
+    ua: req.headers['user-agent'] ?? '',
+    accept: req.headers.accept ?? '',
+    expoPlatform: req.headers['expo-platform'] ?? req.headers['exponent-platform'] ?? '',
+  };
+  fetch(sink, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(line),
+  }).catch(() => {});
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+  reportRequest(req, url);
 
   if (url.pathname.startsWith('/api/')) {
     try {
