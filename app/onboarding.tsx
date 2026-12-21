@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Check, Radar, Sparkles, Target } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
+import { BrandBanner, BrandLogo } from '@/src/components/Brand';
 import { MARKETPLACES } from '@/src/constants/marketplaces';
 import { useAppStore } from '@/src/store/useAppStore';
 import { MarketplaceId } from '@/src/types';
@@ -45,10 +46,9 @@ export default function OnboardingScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         {step === 0 ? (
           <View>
-            <View style={styles.logo}>
-              <Radar size={30} color={colors.bg} />
-            </View>
-            <Text style={styles.title}>CardEdge</Text>
+            <BrandBanner style={styles.banner} />
+            <BrandLogo size={92} style={styles.logoImage} />
+            <Text style={styles.title}>CardEdge 10</Text>
             <Text style={styles.subtitle}>
               We scan listings across the places people actually sell cards — Mercari, Depop, Facebook Marketplace,
               OfferUp, Poshmark, eBay, Whatnot, Craigslist, Vinted and more — then match each one to recent sold
@@ -158,15 +158,8 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', gap: 6, padding: spacing.lg },
   progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.surfaceAlt },
   body: { padding: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.lg,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
+  banner: { marginBottom: spacing.xl },
+  logoImage: { marginBottom: spacing.lg },
   title: { ...typography.h1, color: colors.text, fontSize: 28 },
   subtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.md, lineHeight: 21 },
   bullets: { marginTop: spacing.xl, gap: spacing.md },

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Bell, Bookmark, Trash2 } from 'lucide-react-native';
 import OpportunityCard from '@/src/components/OpportunityCard';
 import { EmptyState } from '@/src/components/ui';
+import { BrandLogo } from '@/src/components/Brand';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 import { useAppStore } from '@/src/store/useAppStore';
 
@@ -30,7 +31,10 @@ export default function WatchlistScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Watchlist</Text>
+        <View style={styles.headerRow}>
+          <BrandLogo size={28} />
+          <Text style={styles.title}>Watchlist</Text>
+        </View>
         <Text style={styles.sub}>Cards you track, with the best live deal for each</Text>
       </View>
 
@@ -88,6 +92,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   header: { padding: spacing.lg, paddingBottom: spacing.sm },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.h1, color: colors.text },
   sub: { ...typography.small, color: colors.textMuted, marginTop: 2 },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },

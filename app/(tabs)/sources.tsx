@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Check, Plug, Store } from 'lucide-react-native';
 import SourceBadge from '@/src/components/SourceBadge';
 import { Pill } from '@/src/components/ui';
+import { BrandLogo } from '@/src/components/Brand';
 import { CASUAL_MARKETPLACES, HOBBY_MARKETPLACES, MARKETPLACES } from '@/src/constants/marketplaces';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 import { useAppStore } from '@/src/store/useAppStore';
@@ -88,7 +89,10 @@ export default function SourcesScreen() {
         ListHeaderComponent={
           <View>
             <View style={styles.header}>
-              <Text style={styles.title}>Sources</Text>
+              <View style={styles.headerRow}>
+                <BrandLogo size={28} />
+                <Text style={styles.title}>Sources</Text>
+              </View>
               <Text style={styles.sub}>
                 {enabled.length} of {MARKETPLACES.length} marketplaces being scanned
               </Text>
@@ -154,6 +158,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { padding: spacing.lg, paddingBottom: spacing.xxl },
   header: { marginBottom: spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.h1, color: colors.text },
   sub: { ...typography.small, color: colors.textMuted, marginTop: 2 },
   presetRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md, flexWrap: 'wrap' },

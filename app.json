@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cardedge",
+    "splash": {
+      "image": "./assets/images/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0C10"
+    },
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0A0C10",
     "newArchEnabled": true,

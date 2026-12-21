@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Bell, BellRing, Mail, Smartphone, Trash2 } from 'lucide-react-native';
 import { EmptyState } from '@/src/components/ui';
+import { BrandLogo } from '@/src/components/Brand';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 import { useAppStore } from '@/src/store/useAppStore';
 
@@ -58,7 +59,10 @@ export default function AlertsScreen() {
         ListHeaderComponent={
           <View>
             <View style={styles.header}>
-              <Text style={styles.title}>Alerts</Text>
+              <View style={styles.headerRow}>
+                <BrandLogo size={28} />
+                <Text style={styles.title}>Alerts</Text>
+              </View>
               <Text style={styles.sub}>Get pinged the second a high-ROI listing shows up anywhere</Text>
             </View>
 
@@ -186,6 +190,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { padding: spacing.lg, paddingBottom: spacing.xxl },
   header: { marginBottom: spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.h1, color: colors.text },
   sub: { ...typography.small, color: colors.textMuted, marginTop: 2 },
   card: {

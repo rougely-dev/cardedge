@@ -10,9 +10,10 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Link2, Radar, SlidersHorizontal, TrendingUp } from 'lucide-react-native';
+import { Link2, Radar, SlidersHorizontal } from 'lucide-react-native';
 import OpportunityCard from '@/src/components/OpportunityCard';
 import SourceBadge from '@/src/components/SourceBadge';
+import { BrandBanner, BrandLogo } from '@/src/components/Brand';
 import { EmptyState } from '@/src/components/ui';
 import { MARKETPLACE_MAP } from '@/src/constants/marketplaces';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
@@ -112,11 +113,11 @@ export default function OpportunityFeed() {
         }
         ListHeaderComponent={
           <View>
+            <BrandBanner style={styles.banner} />
+
             <View style={styles.header}>
               <View style={styles.brandRow}>
-                <View style={styles.logo}>
-                  <TrendingUp size={18} color={colors.bg} />
-                </View>
+                <BrandLogo size={40} />
                 <View style={styles.flex}>
                   <Text style={styles.brand}>CardEdge</Text>
                   <Text style={styles.brandSub}>High-ROI sports card radar</Text>
@@ -268,14 +269,7 @@ const styles = StyleSheet.create({
   list: { padding: spacing.lg, paddingBottom: spacing.xxl },
   header: { marginBottom: spacing.md },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
-  logo: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  banner: { marginBottom: spacing.lg },
   brand: { ...typography.h1, color: colors.text, fontSize: 24 },
   brandSub: { ...typography.small, color: colors.textMuted, marginTop: 1 },
   scanBtn: {

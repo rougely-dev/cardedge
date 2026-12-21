@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { Camera, Search, Sparkles, X } from 'lucide-react-native';
 import OpportunityCard from '@/src/components/OpportunityCard';
 import { EmptyState } from '@/src/components/ui';
+import { BrandLogo } from '@/src/components/Brand';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 import { identifyFromPhoto } from '@/src/lib/aiProvider';
 import { useAppStore } from '@/src/store/useAppStore';
@@ -75,7 +76,10 @@ export default function SearchScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Search</Text>
+        <View style={styles.headerRow}>
+          <BrandLogo size={28} />
+          <Text style={styles.title}>Search</Text>
+        </View>
         <Text style={styles.sub}>By player, year, set, card #, parallel — or a photo</Text>
 
         <View style={styles.searchRow}>
@@ -174,6 +178,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   header: { padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.h1, color: colors.text },
   sub: { ...typography.small, color: colors.textMuted, marginTop: 2 },
   searchRow: { flexDirection: 'row', gap: spacing.sm },
