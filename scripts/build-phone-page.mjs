@@ -109,6 +109,14 @@ async function main() {
       <code>__CARDEDGE_EXPO_URL__</code>
       <p class="muted">Web dashboard: <a style="color:#7ee2b8" href="__CARDEDGE_WEB_URL__">__CARDEDGE_WEB_URL__</a></p>
     </div>
+    <div class="card">
+      <h2>If it still closes</h2>
+      <ol>
+        <li>Make sure Expo Go is fully closed, then open it once by itself.</li>
+        <li>Come back to this page in the browser and tap the green button again.</li>
+        <li>Still stuck? Open <a style="color:#7ee2b8" href="__CARDEDGE_WEB_URL__/api/requests">__CARDEDGE_WEB_URL__/api/requests</a> and send us that page — it shows exactly what your phone asked for.</li>
+      </ol>
+    </div>
   </body>
 </html>
 `;
