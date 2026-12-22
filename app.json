@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "cardedge",
     "splash": {
-      "image": "./assets/images/logo.png",
+      "image": "./assets/images/splash-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#07080A"
     },
@@ -19,6 +19,7 @@
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
         "backgroundColor": "#07080A"
       }
     },

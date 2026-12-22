@@ -2,15 +2,30 @@ import React from 'react';
 import { Image, StyleSheet, View, ViewStyle } from 'react-native';
 import { colors, radius } from '@/src/constants/theme';
 import logoImage from '../../assets/images/logo.png';
+import monogramImage from '../../assets/images/monogram.png';
 import headerImage from '../../assets/images/header.jpg';
 
 const LOGO = logoImage;
+const MONOGRAM = monogramImage;
 const HEADER = headerImage;
 
+/**
+ * Below this size the full Card Edge card artwork is unreadable, so the
+ * compact CE monogram is used instead.
+ */
+const MONOGRAM_MAX_SIZE = 64;
+
 export function BrandLogo({ size = 40, style }: { size?: number; style?: ViewStyle }) {
+  const useMonogram = size <= MONOGRAM_MAX_SIZE;
+  const borderRadius = size * 0.28;
   return (
-    <View style={[styles.logoWrap, { width: size, height: size, borderRadius: size * 0.28 }, style]}>
-      <Image source={LOGO} style={{ width: size, height: size, borderRadius: size * 0.28 }} resizeMode="cover" />
+    <View style={[styles.logoWrap, { width: size, height: size, borderRadius }, style]}>
+      <Image
+        source={useMonogram ? MONOGRAM : LOGO}
+        style={{ width: size, height: size, borderRadius }}
+        resizeMode={useMonogram ? 'contain' : 'cover'}
+        accessibilityLabel="Card Edge logo"
+      />
     </View>
   );
 }
