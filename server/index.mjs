@@ -209,7 +209,9 @@ async function serveNativeBundle(res, platform) {
     res.end('Not found');
     return;
   }
-  await serveFile(res, join(DIST, target.bundle), true, MIME['.hbc']);
+  // The bundle is plain JavaScript (Expo Go cannot run Hermes bytecode), so the
+  // content type follows the real file extension.
+  await serveFile(res, join(DIST, target.bundle), true, MIME[extname(target.bundle).toLowerCase()]);
 }
 
 /**

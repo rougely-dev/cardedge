@@ -6,7 +6,8 @@
  * protocol. Metro (the usual dev server) is not something we can keep running
  * forever on a free Render plan, so we instead:
  *
- *   1. export a native JS bundle for iOS + Android (`expo export --no-bytecode`)
+ *   1. export a native JS bundle for iOS + Android (`expo export --no-bytecode`,
+ *      because Expo Go can only load plain JavaScript, never Hermes bytecode)
  *   2. copy the bundles/assets into the web `dist/` folder so they share one origin
  *   3. write `dist/native-manifest.json` describing both platforms
  *
@@ -73,6 +74,9 @@ async function main() {
     '--output-dir',
     'dist-native',
     '--dump-assetmap',
+    // Expo Go runs plain JavaScript only: it refuses to load a precompiled
+    // Hermes bytecode bundle (error EXPERIENCE_HERMES_BUNDLE_NOT_SUPPORTED).
+    '--no-bytecode',
   ]);
 
   const metadata = await readJson(join(NATIVE_DIR, 'metadata.json'));
