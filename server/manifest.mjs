@@ -29,6 +29,14 @@ function requestOrigin(req) {
 }
 
 /**
+ * The authority (host[:port]) without a scheme. Metro exposes the dev server
+ * this way and Expo Go relies on it to build asset URLs.
+ */
+function requestAuthority(req) {
+  return String(req.headers.host ?? 'localhost');
+}
+
+/**
  * True when the request looks like Expo Go asking for a project manifest.
  */
 export function isExpoManifestRequest(req, url) {
@@ -50,9 +58,11 @@ export function isExpoManifestRequest(req, url) {
 /**
  * Builds an Expo Updates style manifest for the requested platform.
  */
-export function buildExpoManifest(native, platform, origin) {
+export function buildExpoManifest(native, platform, origin, authority) {
   const target = native.platforms?.[platform] ?? native.platforms?.ios;
   if (!target) return null;
+
+  const iconUrl = `${origin}/assets/assets/images/icon.png`;
 
   return {
     id: native.id,
@@ -69,10 +79,11 @@ export function buildExpoManifest(native, platform, origin) {
       eas: {},
       expoClient: {
         ...native.expoClient,
-        hostUri: origin,
+        hostUri: authority,
+        iconUrl,
       },
       expoGo: {
-        debuggerHost: origin,
+        debuggerHost: authority,
         developer: {
           tool: 'expo-cli',
           projectRoot: '/app',
@@ -117,4 +128,4 @@ export function nativeAssetExtensions(native) {
   return map;
 }
 
-export { requestOrigin };
+export { requestOrigin, requestAuthority };

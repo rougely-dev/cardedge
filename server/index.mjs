@@ -7,6 +7,7 @@ import {
   isExpoManifestRequest,
   loadNativeManifest,
   nativeAssetExtensions,
+  requestAuthority,
   requestOrigin,
   serializeMultipartManifest,
 } from './manifest.mjs';
@@ -210,7 +211,7 @@ async function serveExpoManifest(req, res, url) {
     .toLowerCase();
 
   const origin = requestOrigin(req);
-  const manifest = buildExpoManifest(native, platform, origin);
+  const manifest = buildExpoManifest(native, platform, origin, requestAuthority(req));
   if (!manifest) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('No bundle for platform ' + platform);
@@ -297,6 +298,17 @@ const server = createServer(async (req, res) => {
       return;
     }
     sendJson(res, 404, { error: 'Unknown endpoint' });
+    return;
+  }
+
+  if (url.pathname === '/status') {
+    const payload = 'packager-status:running';
+    res.writeHead(200, {
+      'content-type': 'text/plain; charset=utf-8',
+      'content-length': Buffer.byteLength(payload),
+      'cache-control': 'no-cache',
+    });
+    res.end(payload);
     return;
   }
 

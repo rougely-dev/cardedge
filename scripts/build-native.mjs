@@ -72,6 +72,9 @@ async function main() {
   // Icon / splash images are referenced from the app config (not the bundle),
   // so publish them at the paths Expo Go resolves them from.
   await copyMissing(join(ROOT, 'assets', 'images'), join(DIST, 'assets', 'images'));
+  // Expo Go resolves the app icon from the bundle-relative asset path
+  // (`/assets/assets/images/...`), so publish them there as well.
+  await copyMissing(join(ROOT, 'assets', 'images'), join(DIST, 'assets', 'assets', 'images'));
   for (const entry of Object.values(assetMap)) {
     const location = String(entry.httpServerLocation ?? '').replace(/^\//, '');
     if (!location || !Array.isArray(entry.files)) continue;
@@ -125,7 +128,7 @@ async function main() {
     createdAt: new Date().toISOString(),
     runtimeVersion,
     scopeKey: `@anonymous/cardedge-${Math.random().toString(36).slice(2, 10)}`,
-    mainModuleName: 'expo-router/entry',
+    mainModuleName: 'node_modules/expo-router/entry',
     expoClient: config,
     platforms,
   };
