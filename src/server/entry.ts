@@ -82,6 +82,35 @@ function storeLive(key: string, items: RawListing[]): RawListing[] {
   return items;
 }
 
+/**
+ * Picks search terms that spread evenly across sets, taking the most liquid
+ * card from each set first. Without this every scan hits the same few cards,
+ * so results collapse onto a single brand.
+ */
+function spreadAcrossSets(limit: number): string[] {
+  const bySet = new Map<string, { player: string; set: string; liquidity: number }[]>();
+  for (const c of CATALOG) {
+    const group = bySet.get(c.identity.set) ?? [];
+    group.push({ player: c.identity.player, set: c.identity.set, liquidity: c.liquidity });
+    bySet.set(c.identity.set, group);
+  }
+  const groups = [...bySet.values()]
+    .map((group) => group.sort((a, b) => b.liquidity - a.liquidity))
+    .sort((a, b) => b[0].liquidity - a[0].liquidity);
+
+  const terms: string[] = [];
+  let round = 0;
+  while (terms.length < limit && round < 10) {
+    for (const group of groups) {
+      if (terms.length >= limit) break;
+      const entry = group[round];
+      if (entry) terms.push(`${entry.player} ${entry.set}`);
+    }
+    round += 1;
+  }
+  return terms;
+}
+
 export async function scanAll(marketplaceIds: string[], query = '') {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id as never)) : [...allowed];
@@ -108,11 +137,14 @@ export async function scanAll(marketplaceIds: string[], query = '') {
   const runLive = async (
     marketplace: string,
     search: (term: string) => Promise<RawListing[]>,
-    termLimit = 3
+    termLimit = 6
   ): Promise<void> => {
+    // Terms are drawn round-robin across sets so a scan covers several
+    // product lines instead of repeatedly hitting whichever set happens to
+    // sit first in the catalog.
     const terms = query.trim()
       ? [query.trim()]
-      : CATALOG.slice(0, termLimit).map((c) => `${c.identity.player} ${c.identity.set}`);
+      : spreadAcrossSets(termLimit);
 
     const raw: RawListing[] = [];
     for (const term of terms) {

@@ -26,6 +26,10 @@ const SET_KEYWORDS: { token: string; set: string }[] = [
   { token: 'donruss', set: 'Donruss' },
   { token: 'topps', set: 'Topps' },
   { token: 'projected', set: 'Projected' },
+  { token: 'contenders', set: 'Contenders' },
+  { token: 'chrome', set: 'Chrome' },
+  { token: 'bowman', set: 'Bowman' },
+  { token: 'elite', set: 'Elite' },
   { token: 'uda', set: 'Upper Deck' },
   { token: 'upper deck', set: 'Upper Deck' },
   { token: 'chronicles', set: 'Chronicles' },
@@ -168,8 +172,8 @@ export function identifyCard(scan: RawScan, hint?: string): MatchResult {
     if (s.sportHit) raw += WEIGHTS.sport;
     const liquidityBoost = (card.liquidity / 100) * 0.06;
     const confidence = Math.max(0, Math.min(0.99, raw + photoBoost + multiAngle + liquidityBoost));
-    return { card, s, confidence };
-  }).sort((a, b) => b.confidence - a.confidence);
+    return { card, s, confidence, match: raw + photoBoost + multiAngle };
+  }).sort((a, b) => (b.match - a.match) || (b.confidence - a.confidence));
 
   const best = scored[0];
   const reasons: string[] = [];

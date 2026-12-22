@@ -1,4 +1,4 @@
-import { CATALOG, CATALOG_MAP, COMPS, compKey, gradeKeyFor, mulberry32 } from '@/src/lib/catalog';
+import { CATALOG, CATALOG_MAP, COMPS, compKey, gradeKeyFor, mulberry32, CatalogCard } from '@/src/lib/catalog';
 import { identifyCard, RawScan } from '@/src/lib/ai';
 import { MARKETPLACES, MARKETPLACE_MAP } from '@/src/constants/marketplaces';
 import { marketplaceSearchUrl } from '@/src/lib/marketplaceLinks';
@@ -145,16 +145,42 @@ function photoQualityFor(marketplace: MarketplaceId, rng: () => number): RawScan
   return 'phone';
 }
 
-function weightedCardPick(rng: () => number) {
-  const weights = CATALOG.map((c) => c.liquidity);
+/**
+ * Picks a card weighted by liquidity, but balances across sets first so the
+ * sample market spans several product lines instead of collapsing onto
+ * whichever brand happens to be most popular. Set weight grows with the square
+ * root of its catalog size, so a big set still shows up often without
+ * crowding out everything else.
+ */
+function weightedCardPick(rng: () => number, sets: CatalogCard[][]) {
+  const weights = sets.map((group) => Math.sqrt(group.length));
   const total = weights.reduce((a, b) => a + b, 0);
   let r = rng() * total;
-  for (let i = 0; i < CATALOG.length; i++) {
+  let group = sets[sets.length - 1];
+  for (let i = 0; i < sets.length; i++) {
     r -= weights[i];
-    if (r <= 0) return CATALOG[i];
+    if (r <= 0) {
+      group = sets[i];
+      break;
+    }
   }
-  return CATALOG[0];
+  const liquidity = group.map((c) => c.liquidity);
+  const liqTotal = liquidity.reduce((a, b) => a + b, 0);
+  let lr = rng() * liqTotal;
+  for (let i = 0; i < group.length; i++) {
+    lr -= liquidity[i];
+    if (lr <= 0) return group[i];
+  }
+  return group[0];
 }
+
+/** Catalog grouped by set, used by the balanced picker above. */
+const CATALOG_SETS: CatalogCard[][] = Object.values(
+  CATALOG.reduce<Record<string, CatalogCard[]>>((acc, c) => {
+    (acc[c.identity.set] ??= []).push(c);
+    return acc;
+  }, {})
+);
 
 function priceRatioFor(marketplace: MarketplaceId, rng: () => number, condition: 'raw' | 'graded') {
   const hobby = MARKETPLACE_MAP[marketplace].hobbyPlatform;
@@ -176,7 +202,7 @@ export function buildMockListings(seed = 99): Listing[] {
     const volume = VOLUME[marketplace.id] ?? 12;
     for (let i = 0; i < volume; i++) {
       counter += 1;
-      const card = weightedCardPick(rng);
+      const card = weightedCardPick(rng, CATALOG_SETS);
       const isGraded = rng() < 0.42;
       let gradeText = '';
       let grading: Grading = { grader: 'Raw' };

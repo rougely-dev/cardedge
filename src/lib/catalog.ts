@@ -64,6 +64,39 @@ export const CATALOG: CatalogCard[] = [
 
   card('m1-conor-21-topps', 'Conor McGregor', 2021, 'Topps', '100', 'Base', 'MMA', 140, { 'PSA 10': 430, 'PSA 9': 190 }, 44),
   card('r1-verstappen-23-topps', 'Max Verstappen', 2023, 'Topps', '100', 'Base', 'Racing', 175, { 'PSA 10': 520, 'PSA 9': 230 }, 42),
+
+  // --- Non-Prizm sets -------------------------------------------------------
+  // The catalog intentionally spreads across brands so scans do not collapse
+  // onto a single product line. Prizm is popular, but it is only one of many.
+  card('s1-haaland-22-optic', 'Erling Haaland', 2022, 'Panini Donruss Optic', '101', 'Base', 'Soccer', 225, { 'PSA 10': 820, 'PSA 9': 330 }, 76),
+  card('s1-vini-23-contenders', 'Vinícius Júnior', 2023, 'Panini Contenders', '1', 'Base', 'Soccer', 140, { 'PSA 10': 560, 'PSA 9': 240 }, 62),
+  card('s1-bellingham-22-contenders', 'Jude Bellingham', 2022, 'Panini Contenders', '1', 'Base', 'Soccer', 260, { 'PSA 10': 980, 'PSA 9': 410 }, 68),
+  card('s1-messi-21-chronicles', 'Lionel Messi', 2021, 'Panini Chronicles', '1', 'Base', 'Soccer', 175, { 'PSA 10': 700, 'PSA 9': 290 }, 58),
+  card('s1-mbappe-23-ua', 'Kylian Mbappé', 2023, 'Panini Elite', '150', 'Base', 'Soccer', 155, { 'PSA 10': 600, 'PSA 9': 250 }, 60),
+
+  card('b1-wemby-23-contenders', 'Victor Wembanyama', 2023, 'Panini Contenders', '1', 'Base', 'Basketball', 480, { 'PSA 10': 1850, 'PSA 9': 660 }, 80),
+  card('b1-jokic-23-chrome', 'Nikola Jokić', 2023, 'Topps Chrome', '111', 'Base', 'Basketball', 230, { 'PSA 10': 780, 'PSA 9': 310 }, 64),
+  card('b1-jackson-23-contenders', 'Anthony Edwards', 2023, 'Panini Contenders', '1', 'Base', 'Basketball', 245, { 'PSA 10': 900, 'PSA 9': 360 }, 66),
+  card('b1-curry-22-flawless', 'Stephen Curry', 2022, 'Panini Flawless', '30', 'Base', 'Basketball', 300, { 'PSA 10': 1100, 'PSA 9': 430 }, 60),
+  card('b1-tatum-23-ua', 'Jayson Tatum', 2023, 'Panini Elite', '150', 'Base', 'Basketball', 145, { 'PSA 10': 520, 'PSA 9': 220 }, 55),
+  card('b1-durant-22-prizm-r', 'Kevin Durant', 2022, 'Panini Prizm', '155', 'Rated Rookie', 'Basketball', 480, { 'PSA 10': 1700, 'PSA 9': 640 }, 74),
+
+  card('bs1-oola-23-projected', 'Shohei Ohtani', 2023, 'Topps Projected', '100', 'Base', 'Baseball', 165, { 'PSA 10': 1250, 'PSA 9': 460 }, 72),
+  card('bs1-judge-23-bowman', 'Aaron Judge', 2023, 'Bowman Chrome', '150', 'Base', 'Baseball', 245, { 'PSA 10': 850, 'PSA 9': 340 }, 66),
+  card('bs1-trout-22-chrome', 'Mike Trout', 2022, 'Topps Chrome', '100', 'Base', 'Baseball', 210, { 'PSA 10': 990, 'PSA 9': 400 }, 64),
+  card('bs1-gunnar-24-bowman', 'Gunnar Henderson', 2024, 'Bowman', '150', 'Base', 'Baseball', 320, { 'PSA 10': 1200, 'PSA 9': 470 }, 70),
+  card('bs1-fernandez-23-chrome', 'Fernando Tatis Jr.', 2023, 'Topps Chrome', '150', 'Base', 'Baseball', 265, { 'PSA 10': 930, 'PSA 9': 370 }, 62),
+
+  card('f1-mahomes-23-contenders', 'Patrick Mahomes', 2023, 'Panini Contenders', '1', 'Base', 'Football', 235, { 'PSA 10': 850, 'PSA 9': 330 }, 62),
+  card('f1-brady-23-contenders', 'Tom Brady', 2023, 'Panini Contenders', '1', 'Base', 'Football', 190, { 'PSA 10': 680, 'PSA 9': 270 }, 58),
+  card('f1-lamar-23-prizm-r', 'Lamar Jackson', 2023, 'Panini Prizm', '136', 'Rated Rookie', 'Football', 520, { 'PSA 10': 1900, 'PSA 9': 720 }, 74),
+  card('f1-hurts-22-prizm-r', 'Jalen Hurts', 2022, 'Panini Prizm', '150', 'Rated Rookie', 'Football', 430, { 'PSA 10': 1500, 'PSA 9': 580 }, 70),
+
+  card('h1-crosby-23-ua24', 'Sidney Crosby', 2023, 'Upper Deck 2023-24', '321', 'Base', 'Hockey', 275, { 'PSA 10': 820, 'PSA 9': 340 }, 60),
+
+  card('w1-beck-24-topps', 'Beck', 2024, 'Topps', '100', 'Base', 'Wrestling', 110, { 'PSA 10': 340, 'PSA 9': 155 }, 46),
+  card('m1-conor-22-topps', 'Conor McGregor', 2022, 'Topps', '100', 'Base', 'MMA', 155, { 'PSA 10': 470, 'PSA 9': 210 }, 42),
+  card('r1-verstappen-22-topps', 'Max Verstappen', 2022, 'Topps', '100', 'Base', 'Racing', 185, { 'PSA 10': 550, 'PSA 9': 245 }, 44),
 ];
 
 export const CATALOG_MAP: Record<string, CatalogCard> = CATALOG.reduce(

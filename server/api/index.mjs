@@ -286,7 +286,34 @@ var CATALOG = [
   card("w1-cody-23-topps", "Cody Rhodes", 2023, "Topps", "100", "Base", "Wrestling", 120, { "PSA 10": 380, "PSA 9": 165 }, 48),
   card("w1-beck-23-topps", "Beck", 2023, "Topps", "150", "Base", "Wrestling", 95, { "PSA 10": 290, "PSA 9": 130 }, 40),
   card("m1-conor-21-topps", "Conor McGregor", 2021, "Topps", "100", "Base", "MMA", 140, { "PSA 10": 430, "PSA 9": 190 }, 44),
-  card("r1-verstappen-23-topps", "Max Verstappen", 2023, "Topps", "100", "Base", "Racing", 175, { "PSA 10": 520, "PSA 9": 230 }, 42)
+  card("r1-verstappen-23-topps", "Max Verstappen", 2023, "Topps", "100", "Base", "Racing", 175, { "PSA 10": 520, "PSA 9": 230 }, 42),
+  // --- Non-Prizm sets -------------------------------------------------------
+  // The catalog intentionally spreads across brands so scans do not collapse
+  // onto a single product line. Prizm is popular, but it is only one of many.
+  card("s1-haaland-22-optic", "Erling Haaland", 2022, "Panini Donruss Optic", "101", "Base", "Soccer", 225, { "PSA 10": 820, "PSA 9": 330 }, 76),
+  card("s1-vini-23-contenders", "Vin\xEDcius J\xFAnior", 2023, "Panini Contenders", "1", "Base", "Soccer", 140, { "PSA 10": 560, "PSA 9": 240 }, 62),
+  card("s1-bellingham-22-contenders", "Jude Bellingham", 2022, "Panini Contenders", "1", "Base", "Soccer", 260, { "PSA 10": 980, "PSA 9": 410 }, 68),
+  card("s1-messi-21-chronicles", "Lionel Messi", 2021, "Panini Chronicles", "1", "Base", "Soccer", 175, { "PSA 10": 700, "PSA 9": 290 }, 58),
+  card("s1-mbappe-23-ua", "Kylian Mbapp\xE9", 2023, "Panini Elite", "150", "Base", "Soccer", 155, { "PSA 10": 600, "PSA 9": 250 }, 60),
+  card("b1-wemby-23-contenders", "Victor Wembanyama", 2023, "Panini Contenders", "1", "Base", "Basketball", 480, { "PSA 10": 1850, "PSA 9": 660 }, 80),
+  card("b1-jokic-23-chrome", "Nikola Joki\u0107", 2023, "Topps Chrome", "111", "Base", "Basketball", 230, { "PSA 10": 780, "PSA 9": 310 }, 64),
+  card("b1-jackson-23-contenders", "Anthony Edwards", 2023, "Panini Contenders", "1", "Base", "Basketball", 245, { "PSA 10": 900, "PSA 9": 360 }, 66),
+  card("b1-curry-22-flawless", "Stephen Curry", 2022, "Panini Flawless", "30", "Base", "Basketball", 300, { "PSA 10": 1100, "PSA 9": 430 }, 60),
+  card("b1-tatum-23-ua", "Jayson Tatum", 2023, "Panini Elite", "150", "Base", "Basketball", 145, { "PSA 10": 520, "PSA 9": 220 }, 55),
+  card("b1-durant-22-prizm-r", "Kevin Durant", 2022, "Panini Prizm", "155", "Rated Rookie", "Basketball", 480, { "PSA 10": 1700, "PSA 9": 640 }, 74),
+  card("bs1-oola-23-projected", "Shohei Ohtani", 2023, "Topps Projected", "100", "Base", "Baseball", 165, { "PSA 10": 1250, "PSA 9": 460 }, 72),
+  card("bs1-judge-23-bowman", "Aaron Judge", 2023, "Bowman Chrome", "150", "Base", "Baseball", 245, { "PSA 10": 850, "PSA 9": 340 }, 66),
+  card("bs1-trout-22-chrome", "Mike Trout", 2022, "Topps Chrome", "100", "Base", "Baseball", 210, { "PSA 10": 990, "PSA 9": 400 }, 64),
+  card("bs1-gunnar-24-bowman", "Gunnar Henderson", 2024, "Bowman", "150", "Base", "Baseball", 320, { "PSA 10": 1200, "PSA 9": 470 }, 70),
+  card("bs1-fernandez-23-chrome", "Fernando Tatis Jr.", 2023, "Topps Chrome", "150", "Base", "Baseball", 265, { "PSA 10": 930, "PSA 9": 370 }, 62),
+  card("f1-mahomes-23-contenders", "Patrick Mahomes", 2023, "Panini Contenders", "1", "Base", "Football", 235, { "PSA 10": 850, "PSA 9": 330 }, 62),
+  card("f1-brady-23-contenders", "Tom Brady", 2023, "Panini Contenders", "1", "Base", "Football", 190, { "PSA 10": 680, "PSA 9": 270 }, 58),
+  card("f1-lamar-23-prizm-r", "Lamar Jackson", 2023, "Panini Prizm", "136", "Rated Rookie", "Football", 520, { "PSA 10": 1900, "PSA 9": 720 }, 74),
+  card("f1-hurts-22-prizm-r", "Jalen Hurts", 2022, "Panini Prizm", "150", "Rated Rookie", "Football", 430, { "PSA 10": 1500, "PSA 9": 580 }, 70),
+  card("h1-crosby-23-ua24", "Sidney Crosby", 2023, "Upper Deck 2023-24", "321", "Base", "Hockey", 275, { "PSA 10": 820, "PSA 9": 340 }, 60),
+  card("w1-beck-24-topps", "Beck", 2024, "Topps", "100", "Base", "Wrestling", 110, { "PSA 10": 340, "PSA 9": 155 }, 46),
+  card("m1-conor-22-topps", "Conor McGregor", 2022, "Topps", "100", "Base", "MMA", 155, { "PSA 10": 470, "PSA 9": 210 }, 42),
+  card("r1-verstappen-22-topps", "Max Verstappen", 2022, "Topps", "100", "Base", "Racing", 185, { "PSA 10": 550, "PSA 9": 245 }, 44)
 ];
 var CATALOG_MAP = CATALOG.reduce(
   (acc, c) => {
@@ -347,6 +374,10 @@ var SET_KEYWORDS = [
   { token: "donruss", set: "Donruss" },
   { token: "topps", set: "Topps" },
   { token: "projected", set: "Projected" },
+  { token: "contenders", set: "Contenders" },
+  { token: "chrome", set: "Chrome" },
+  { token: "bowman", set: "Bowman" },
+  { token: "elite", set: "Elite" },
   { token: "uda", set: "Upper Deck" },
   { token: "upper deck", set: "Upper Deck" },
   { token: "chronicles", set: "Chronicles" },
@@ -452,8 +483,8 @@ function identifyCard(scan, hint) {
     if (s.sportHit) raw += WEIGHTS.sport;
     const liquidityBoost = card2.liquidity / 100 * 0.06;
     const confidence = Math.max(0, Math.min(0.99, raw + photoBoost + multiAngle + liquidityBoost));
-    return { card: card2, s, confidence };
-  }).sort((a, b) => b.confidence - a.confidence);
+    return { card: card2, s, confidence, match: raw + photoBoost + multiAngle };
+  }).sort((a, b) => b.match - a.match || b.confidence - a.confidence);
   const best = scored[0];
   const reasons = [];
   if (best.s.playerHit) reasons.push(`Player name matched in listing text`);
@@ -628,16 +659,33 @@ function photoQualityFor(marketplace, rng) {
   if (r < 0.42) return "scanned";
   return "phone";
 }
-function weightedCardPick(rng) {
-  const weights = CATALOG.map((c) => c.liquidity);
+function weightedCardPick(rng, sets) {
+  const weights = sets.map((group2) => Math.sqrt(group2.length));
   const total = weights.reduce((a, b) => a + b, 0);
   let r = rng() * total;
-  for (let i = 0; i < CATALOG.length; i++) {
+  let group = sets[sets.length - 1];
+  for (let i = 0; i < sets.length; i++) {
     r -= weights[i];
-    if (r <= 0) return CATALOG[i];
+    if (r <= 0) {
+      group = sets[i];
+      break;
+    }
   }
-  return CATALOG[0];
+  const liquidity = group.map((c) => c.liquidity);
+  const liqTotal = liquidity.reduce((a, b) => a + b, 0);
+  let lr = rng() * liqTotal;
+  for (let i = 0; i < group.length; i++) {
+    lr -= liquidity[i];
+    if (lr <= 0) return group[i];
+  }
+  return group[0];
 }
+var CATALOG_SETS = Object.values(
+  CATALOG.reduce((acc, c) => {
+    (acc[c.identity.set] ??= []).push(c);
+    return acc;
+  }, {})
+);
 function priceRatioFor(marketplace, rng, condition) {
   const hobby = MARKETPLACE_MAP[marketplace].hobbyPlatform;
   if (hobby) {
@@ -655,7 +703,7 @@ function buildMockListings(seed = 99) {
     const volume = VOLUME[marketplace.id] ?? 12;
     for (let i = 0; i < volume; i++) {
       counter += 1;
-      const card2 = weightedCardPick(rng);
+      const card2 = weightedCardPick(rng, CATALOG_SETS);
       const isGraded = rng() < 0.42;
       let gradeText = "";
       let grading = { grader: "Raw" };
@@ -1456,6 +1504,26 @@ function storeLive(key, items) {
   liveCache.set(key, { at: Date.now(), items });
   return items;
 }
+function spreadAcrossSets(limit) {
+  const bySet = /* @__PURE__ */ new Map();
+  for (const c of CATALOG) {
+    const group = bySet.get(c.identity.set) ?? [];
+    group.push({ player: c.identity.player, set: c.identity.set, liquidity: c.liquidity });
+    bySet.set(c.identity.set, group);
+  }
+  const groups = [...bySet.values()].map((group) => group.sort((a, b) => b.liquidity - a.liquidity)).sort((a, b) => b[0].liquidity - a[0].liquidity);
+  const terms = [];
+  let round = 0;
+  while (terms.length < limit && round < 10) {
+    for (const group of groups) {
+      if (terms.length >= limit) break;
+      const entry = group[round];
+      if (entry) terms.push(`${entry.player} ${entry.set}`);
+    }
+    round += 1;
+  }
+  return terms;
+}
 async function scanAll(marketplaceIds, query = "") {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id)) : [...allowed];
@@ -1470,8 +1538,8 @@ async function scanAll(marketplaceIds, query = "") {
   const listings = [];
   const liveMarketplaces = /* @__PURE__ */ new Set();
   let upstreamFetches = 0;
-  const runLive = async (marketplace, search, termLimit = 3) => {
-    const terms = query.trim() ? [query.trim()] : CATALOG.slice(0, termLimit).map((c) => `${c.identity.player} ${c.identity.set}`);
+  const runLive = async (marketplace, search, termLimit = 6) => {
+    const terms = query.trim() ? [query.trim()] : spreadAcrossSets(termLimit);
     const raw = [];
     for (const term of terms) {
       const cacheKey = `${marketplace}:${term.toLowerCase()}`;
