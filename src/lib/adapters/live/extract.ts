@@ -9,6 +9,8 @@
  * contains more than one statement.
  */
 
+import { isUsablePrice } from '@/src/constants/pricing';
+
 export interface ExtractedItem {
   title: string;
   price: number;
@@ -98,7 +100,10 @@ function isListingLike(record: Record<string, unknown>): boolean {
   if (typeof title !== 'string' || title.trim().length < 4) return false;
   const price = pick(record, PRICE_KEYS);
   if (price === undefined) return false;
-  return priceOf(price) > 0;
+  // A placeholder price ("$1, make an offer") is not a comparable asking
+  // price, so it never becomes a listing.
+  if (!isUsablePrice(priceOf(price), title)) return false;
+  return true;
 }
 
 /** Collects listing-shaped objects from a parsed JSON tree. */
@@ -188,6 +193,8 @@ export function extractListingsFromHtml(html: string, baseUrl: string): Extracte
     const [, href, inner, price] = match;
     const title = inner.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     if (title.length < 8) continue;
+    const amount = Number.parseFloat(price.replace(/,/g, ''));
+    if (!isUsablePrice(amount, title)) continue;
     let url = href;
     try {
       url = new URL(href, baseUrl).toString();
@@ -197,7 +204,7 @@ export function extractListingsFromHtml(html: string, baseUrl: string): Extracte
     const key = `${title}|${price}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ title, price: Number.parseFloat(price.replace(/,/g, '')), url });
+    out.push({ title, price: amount, url });
   }
 
   return out;

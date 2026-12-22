@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { MARKETPLACES } from '@/src/constants/marketplaces';
+import { MIN_LISTING_PRICE } from '@/src/constants/pricing';
 import { fetchScan } from '@/src/lib/apiClient';
 import { scanDeviceMarkets } from '@/src/lib/adapters/device';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
@@ -72,7 +73,8 @@ interface AppState {
 const DEFAULT_FILTERS: Filters = {
   query: '',
   minRoi: 0,
-  minPrice: 0,
+  // Anything priced at $1 is a "make an offer" placeholder, not a real ask.
+  minPrice: MIN_LISTING_PRICE,
   maxPrice: 5000,
   sports: [],
   condition: 'all',

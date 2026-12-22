@@ -3,6 +3,7 @@ import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { Comps, Grading, Listing, MarketplaceId, CardIdentity } from '@/src/types';
 import { ListingQuery, MarketplaceAdapter, RawListing } from '@/src/lib/adapters/types';
 import { matchesTokens } from '@/src/lib/normalize';
+import { isUsablePrice } from '@/src/constants/pricing';
 
 /**
  * Simulated marketplace client. It returns the same payload shape a real
@@ -31,6 +32,7 @@ export class MockMarketplaceAdapter implements MarketplaceAdapter {
         if (query.minPrice !== undefined && l.price < query.minPrice) return false;
         if (query.maxPrice !== undefined && l.price > query.maxPrice) return false;
         if (query.condition && l.condition !== query.condition) return false;
+        if (!isUsablePrice(l.price, l.title, l.description)) return false;
         return true;
       })
       .slice(0, limit)

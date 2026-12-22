@@ -47,10 +47,16 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
     return 0;
   }
 
+  // A placeholder price ("$1, make an offer") is not a real asking price.
+  var MIN_PRICE = 2;
+  var MAKE_OFFER_RE = /make\s+an?\s+offer|make\s+offer|name\s+your\s+(price|offer)|offers?\s+accepted|open\s+to\s+offers?|or\s+best\s+offer|price\s+on\s+request|contact\s+for\s+price|pm\s+for\s+price/i;
+
   function addItem(item) {
     if (!item || !item.title || item.title.length < 4) return;
     var price = priceOf(item.price);
-    if (!(price > 0)) return;
+    if (!(price >= MIN_PRICE)) return;
+    var text = String(item.title) + ' ' + String(item.description || '');
+    if (MAKE_OFFER_RE.test(text)) return;
     var key = item.title + '|' + price;
     if (seen[key]) return;
     seen[key] = 1;
@@ -228,6 +234,9 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
       var text = (card.innerText || anchor.innerText || '').replace(/\s+/g, ' ').trim();
       var found = priceFromText(text);
       if (!found) continue;
+      // Placeholder prices are not comparable asking prices.
+      if (found.amount < MIN_PRICE) continue;
+      if (MAKE_OFFER_RE.test(text)) continue;
 
       var seller = '';
       var sellerAnchor = card.querySelector('a[href*="/user/"]');

@@ -3,6 +3,7 @@ import { toRawListings } from '@/src/lib/adapters/device/convert';
 import { deviceScanSupported, runDeviceScan } from '@/src/lib/adapters/device/registry';
 import { deviceTargetsFor, DEVICE_MARKETPLACES } from '@/src/lib/adapters/device/targets';
 import { DeviceScanResult } from '@/src/lib/adapters/device/types';
+import { isUsablePrice } from '@/src/constants/pricing';
 import { Listing, MarketplaceId } from '@/src/types';
 
 export interface DeviceScanOutcome {
@@ -59,6 +60,9 @@ export async function scanDeviceMarkets(
         hasBackPhoto: item.hasBackPhoto,
       });
       if (match.confidence < 0.45) continue;
+      // A placeholder price ("$1, make an offer") is not a real asking price,
+      // so it is dropped instead of showing up as a fake bargain.
+      if (!isUsablePrice(item.price, item.title, item.description)) continue;
 
       listings.push({
         id: item.id,

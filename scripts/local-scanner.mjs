@@ -239,6 +239,10 @@ async function scanInBrowser(browser, marketplace, term) {
           const text = (card.innerText ?? el.innerText ?? '').replace(/\s+/g, ' ').trim();
           const priceMatch = text.match(/\$\s?([\d,]+(?:\.\d{2})?)/);
           if (!priceMatch) continue;
+          // A placeholder price ("$1, make an offer") is not a real asking price.
+          const amount = parseFloat(priceMatch[1].replace(/,/g, ''));
+          if (!(amount >= 2)) continue;
+          if (/make\s+an?\s+offer|name\s+your\s+(price|offer)|open\s+to\s+offers?|or\s+best\s+offer|price\s+on\s+request/i.test(text)) continue;
           const title = text.split(/\$\s?[\d,]+(?:\.\d{2})?/)[0].trim();
           if (title.length < 6) continue;
           const key = `${href}|${title}`;
@@ -246,7 +250,7 @@ async function scanInBrowser(browser, marketplace, term) {
           seen.add(key);
           out.push({
             title,
-            price: parseFloat(priceMatch[1].replace(/,/g, '')),
+            price: amount,
             url: new URL(href, location.href).toString(),
           });
         }

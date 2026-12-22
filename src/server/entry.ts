@@ -1,4 +1,5 @@
 import { MARKETPLACES } from '@/src/constants/marketplaces';
+import { isUsablePrice } from '@/src/constants/pricing';
 import { CATALOG, COMPS } from '@/src/lib/catalog';
 import { identifyCard } from '@/src/lib/ai';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
@@ -141,7 +142,7 @@ export async function scanAll(marketplaceIds: string[], query = '') {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
       const matched = matchListing(toListing(item));
-      if (matched.matchConfidence >= 0.45) {
+      if (matched.matchConfidence >= 0.45 && isUsablePrice(matched.price, matched.title, matched.description)) {
         listings.push(matched);
         liveMarketplaces.add(marketplace);
       }

@@ -1,6 +1,7 @@
 import { Listing } from '@/src/types';
 import { scoreListing } from '@/src/lib/roi';
 import { identifyCard } from '@/src/lib/ai';
+import { isUsablePrice } from '@/src/constants/pricing';
 
 /**
  * Ingest for the local scanner.
@@ -78,6 +79,12 @@ export function ingest(payload: IngestPayload): { accepted: number; rejected: nu
   for (const item of (payload.listings ?? []).slice(0, MAX_LISTINGS)) {
     const listing = toListing(item);
     if (!listing) {
+      rejected += 1;
+      continue;
+    }
+    // A placeholder price ("$1, make an offer") is not a comparable asking
+    // price, so it is dropped instead of showing up as a fake bargain.
+    if (!isUsablePrice(listing.price, listing.title, listing.description)) {
       rejected += 1;
       continue;
     }

@@ -227,6 +227,30 @@ var MARKETPLACE_MAP = MARKETPLACES.reduce(
 var HOBBY_MARKETPLACES = MARKETPLACES.filter((m) => m.hobbyPlatform).map((m) => m.id);
 var CASUAL_MARKETPLACES = MARKETPLACES.filter((m) => !m.hobbyPlatform).map((m) => m.id);
 
+// src/constants/pricing.ts
+var MIN_LISTING_PRICE = 2;
+var MAKE_OFFER_PATTERNS = [
+  /make\s+an?\s+offer/i,
+  /make\s+offer/i,
+  /name\s+your\s+(price|offer)/i,
+  /offers?\s+accepted/i,
+  /open\s+to\s+offers?/i,
+  /or\s+best\s+offer/i,
+  /price\s+on\s+request/i,
+  /contact\s+for\s+price/i,
+  /pm\s+for\s+price/i
+];
+function isMakeOfferText(...parts) {
+  const text = parts.filter(Boolean).join(" ");
+  if (!text.trim()) return false;
+  return MAKE_OFFER_PATTERNS.some((pattern) => pattern.test(text));
+}
+function isUsablePrice(price, ...text) {
+  if (!Number.isFinite(price) || price < MIN_LISTING_PRICE) return false;
+  if (isMakeOfferText(...text)) return false;
+  return true;
+}
+
 // src/lib/catalog.ts
 function card(id, player, year, set, cardNumber, parallel, sport, rawComp, gradedComps, liquidity) {
   return { id, identity: { player, year, set, cardNumber, parallel, sport }, rawComp, gradedComps, liquidity };
@@ -1024,7 +1048,8 @@ function isListingLike(record) {
   if (typeof title !== "string" || title.trim().length < 4) return false;
   const price = pick(record, PRICE_KEYS);
   if (price === void 0) return false;
-  return priceOf(price) > 0;
+  if (!isUsablePrice(priceOf(price), title)) return false;
+  return true;
 }
 function collectListings(node, limit = 300) {
   const out = [];
@@ -1095,6 +1120,8 @@ function extractListingsFromHtml(html, baseUrl) {
     const [, href, inner, price] = match;
     const title = inner.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     if (title.length < 8) continue;
+    const amount = Number.parseFloat(price.replace(/,/g, ""));
+    if (!isUsablePrice(amount, title)) continue;
     let url = href;
     try {
       url = new URL(href, baseUrl).toString();
@@ -1104,7 +1131,7 @@ function extractListingsFromHtml(html, baseUrl) {
     const key = `${title}|${price}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ title, price: Number.parseFloat(price.replace(/,/g, "")), url });
+    out.push({ title, price: amount, url });
   }
   return out;
 }
@@ -1356,6 +1383,10 @@ function ingest(payload) {
       rejected += 1;
       continue;
     }
+    if (!isUsablePrice(listing.price, listing.title, listing.description)) {
+      rejected += 1;
+      continue;
+    }
     if (Date.now() - new Date(listing.listedAt).getTime() > MAX_AGE_MS) {
       rejected += 1;
       continue;
@@ -1464,7 +1495,7 @@ async function scanAll(marketplaceIds, query = "") {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
       const matched = matchListing(toListing2(item));
-      if (matched.matchConfidence >= 0.45) {
+      if (matched.matchConfidence >= 0.45 && isUsablePrice(matched.price, matched.title, matched.description)) {
         listings.push(matched);
         liveMarketplaces.add(marketplace);
       }
