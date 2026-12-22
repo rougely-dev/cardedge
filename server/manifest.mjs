@@ -89,7 +89,12 @@ export function buildExpoManifest(native, platform, origin, authority) {
           projectRoot: native.projectRoot ?? '/app',
         },
         packagerOpts: {
-          dev: true,
+          // The bundle we serve is an exported (production) build, so Expo Go
+          // must not treat it as a live development session.
+          dev: false,
+          minify: true,
+          urlType: 'https',
+          hostType: 'https',
         },
         mainModuleName: native.mainModuleName ?? 'node_modules/expo-router/entry',
       },

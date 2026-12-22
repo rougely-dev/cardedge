@@ -1,7 +1,11 @@
+import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const wsModule = createRequire(import.meta.url)('ws');
+const WebSocketServer = wsModule.WebSocketServer ?? wsModule.Server;
 import {
   buildExpoManifest,
   isExpoManifestRequest,
@@ -466,6 +470,41 @@ const server = createServer(async (req, res) => {
   }
 
   await serveFile(res, join(DIST, 'index.html'), false);
+});
+
+/**
+ * Expo Go opens a websocket to `<host>/message` for its dev-tools channel. The
+ * static server has no bundler to talk to, so we accept the connection and
+ * answer the only request Expo Go actually sends (`getid`).
+ */
+const messageSockets = new WebSocketServer({ noServer: true });
+
+messageSockets.on('connection', (socket) => {
+  const clientId = `cardedge-${Math.random().toString(36).slice(2, 10)}`;
+  socket.on('message', (raw) => {
+    let message;
+    try {
+      message = JSON.parse(String(raw));
+    } catch {
+      return;
+    }
+    if (!message?.id) return;
+    if (message.method === 'getid') {
+      socket.send(JSON.stringify({ id: message.id, result: clientId }));
+    }
+  });
+  socket.on('error', () => {});
+});
+
+server.on('upgrade', (req, socket, head) => {
+  const { pathname } = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+  if (pathname !== '/message') {
+    socket.destroy();
+    return;
+  }
+  messageSockets.handleUpgrade(req, socket, head, (ws) => {
+    messageSockets.emit('connection', ws, req);
+  });
 });
 
 server.listen(PORT, HOST, () => {
