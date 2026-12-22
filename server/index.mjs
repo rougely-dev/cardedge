@@ -52,9 +52,43 @@ function sendJson(res, status, body) {
   res.end(payload);
 }
 
-async function readBody(req) {
+// Request bodies are buffered in memory, so an oversized upload must be
+// rejected before it is fully collected instead of exhausting the heap.
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+// Ingest carries whole marketplace listing batches, so it gets a larger cap.
+const INGEST_BODY_LIMIT = 8 * 1024 * 1024;
+
+class PayloadTooLargeError extends Error {
+  constructor(limit) {
+    super(`Payload Too Large: request body exceeds ${limit} bytes`);
+    this.name = 'PayloadTooLargeError';
+    this.status = 413;
+  }
+}
+
+async function readBody(req, limit = MAX_BODY_BYTES) {
+  const declared = Number(req.headers['content-length'] ?? 0);
+  if (Number.isFinite(declared) && declared > limit) {
+    // The client announced an oversized body, so the stream is drained
+    // without ever being buffered.
+    req.resume();
+    throw new PayloadTooLargeError(limit);
+  }
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let size = 0;
+  let overflow = false;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) {
+      // Keep draining so the response can be delivered on a healthy socket,
+      // but stop buffering so memory stays bounded.
+      overflow = true;
+      chunks.length = 0;
+      continue;
+    }
+    chunks.push(chunk);
+  }
+  if (overflow) throw new PayloadTooLargeError(limit);
   return Buffer.concat(chunks).toString('utf8');
 }
 
@@ -89,7 +123,7 @@ async function handleApi(req, res, url) {
       sendJson(res, 401, { error: 'Invalid ingest token' });
       return true;
     }
-    const raw = await readBody(req);
+    const raw = await readBody(req, INGEST_BODY_LIMIT);
     let body = {};
     try {
       body = raw ? JSON.parse(raw) : {};
@@ -403,7 +437,11 @@ const server = createServer(async (req, res) => {
       const handled = await handleApi(req, res, url);
       if (handled) return;
     } catch (error) {
-      sendJson(res, 500, { error: error instanceof Error ? error.message : 'Internal error' });
+      const status =
+        error && typeof error.status === 'number' ? error.status : 500;
+      sendJson(res, status, {
+        error: error instanceof Error ? error.message : 'Internal error',
+      });
       return;
     }
     sendJson(res, 404, { error: 'Unknown endpoint' });
