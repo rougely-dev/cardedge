@@ -43,6 +43,12 @@ interface AppState {
   enabled: MarketplaceId[];
   filters: Filters;
   results: ScoredListing[];
+  /**
+   * Listings that have been opened at least once. A re-scan replaces
+   * `results`, but an opened card must stay resolvable — otherwise the detail
+   * screen shows "listing no longer available" the moment a scan finishes.
+   */
+  listingCache: Record<string, ScoredListing>;
   watchlist: string[];
   savedSearches: SavedSearch[];
   alerts: Alert[];
@@ -80,6 +86,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   enabled: MARKETPLACES.map((m) => m.id),
   filters: DEFAULT_FILTERS,
   results: scoreAll(MOCK_LISTINGS),
+  listingCache: {},
   watchlist: [],
   savedSearches: [],
   alerts: [],
@@ -187,6 +194,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     set({
       results: scored,
+      listingCache: {
+        ...get().listingCache,
+        ...Object.fromEntries(scored.map((l) => [l.id, l])),
+      },
       scan: {
         status: 'done',
         scanned: enabled,
@@ -282,4 +293,16 @@ export function matchesQuery(listing: ScoredListing, query: string): boolean {
     ].join(' '),
     query
   );
+}
+
+/**
+ * Finds a listing by id in the current results, falling back to the cache of
+ * listings that were seen during an earlier scan.
+ */
+export function findListing(
+  results: ScoredListing[],
+  cache: Record<string, ScoredListing>,
+  id: string
+): ScoredListing | undefined {
+  return results.find((r) => r.id === id) ?? cache[id];
 }

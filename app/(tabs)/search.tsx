@@ -160,7 +160,6 @@ export default function SearchScreen() {
             watched={watchlist.includes(item.cardId)}
             onWatch={() => toggleWatch(item.cardId)}
             onPress={() => router.push(`/listing/${item.id}`)}
-            onOpen={() => router.push(`/listing/${item.id}`)}
           />
         )}
         ListEmptyComponent={

@@ -83,6 +83,7 @@ export default function DeviceScanHost() {
           found: items.length,
           durationMs: Date.now() - pending.startedAt,
           status,
+          pageUrl: pending.target.url,
           error: items.length ? undefined : 'No listings visible from this marketplace',
         },
       });

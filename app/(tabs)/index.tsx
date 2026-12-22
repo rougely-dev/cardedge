@@ -95,7 +95,6 @@ export default function OpportunityFeed() {
         watched={watchlist.includes(item.cardId)}
         onWatch={() => toggleWatch(item.cardId)}
         onPress={() => router.push(`/listing/${item.id}`)}
-        onOpen={() => router.push(`/listing/${item.id}`)}
       />
     ),
     [router, watchlist, toggleWatch]

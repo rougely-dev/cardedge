@@ -71,7 +71,6 @@ export default function WatchlistScreen() {
             watched
             onWatch={() => toggleWatch(item.cardId)}
             onPress={() => router.push(`/listing/${item.id}`)}
-            onOpen={() => router.push(`/listing/${item.id}`)}
           />
         )}
         ListEmptyComponent={

@@ -5,6 +5,7 @@ import CardArt from '@/src/components/CardArt';
 import SourceBadge from '@/src/components/SourceBadge';
 import { Pill } from '@/src/components/ui';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
+import { openExternalUrl } from '@/src/lib/openLink';
 import { gradeLabel, roiTier } from '@/src/lib/roi';
 import { ScoredListing } from '@/src/types';
 
@@ -20,13 +21,11 @@ export default function OpportunityCard({
   onPress,
   onWatch,
   watched,
-  onOpen,
 }: {
   listing: ScoredListing;
   onPress: () => void;
   onWatch: () => void;
   watched: boolean;
-  onOpen: () => void;
 }) {
   const tier = roiTier(listing.roiPct);
   const tierColor = TIER_COLOR[tier];
@@ -97,7 +96,11 @@ export default function OpportunityCard({
           <Text style={styles.comps}>{discount > 0 ? `-${discount}%` : `+${-discount}%`}</Text>
           <Text style={styles.roiLabel}>VS COMPS</Text>
         </View>
-        <Pressable style={styles.linkBtn} onPress={onOpen}>
+        <Pressable
+          style={styles.linkBtn}
+          onPress={() => void openExternalUrl(listing.url)}
+          accessibilityLabel="Open listing on marketplace"
+          hitSlop={8}>
           <ExternalLink size={14} color={colors.bg} />
         </Pressable>
       </View>

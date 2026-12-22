@@ -452,29 +452,35 @@ function identifyCard(scan, hint) {
 }
 
 // src/lib/marketplaceLinks.ts
+function phrase(t, extra) {
+  const parts = [t.player, t.year, t.set, `#${t.cardNumber}`];
+  if (t.parallel && t.parallel !== "Base") parts.push(t.parallel);
+  if (extra) parts.push(extra);
+  return parts.filter(Boolean).join(" ");
+}
 var SEARCH_BUILDERS = {
-  ebay: (t) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${t.player} ${t.year} ${t.set} #${t.cardNumber}`)}`,
-  mercari: (t) => `https://www.mercari.com/search?keyword=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  depop: (t) => `https://www.depop.com/search/?q=${encodeURIComponent(`${t.player} card`)}`,
-  "facebook-marketplace": (t) => `https://www.facebook.com/marketplace/search/?query=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  whatnot: (t) => `https://www.whatnot.com/search?query=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  poshmark: (t) => `https://www.poshmark.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  offerup: (t) => `https://www.offerup.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  craigslist: (t) => `https://www.craigslist.org/search/sss?query=${encodeURIComponent(`${t.player} ${t.set}`)}&sort=date`,
-  vinted: (t) => `https://www.vinted.com/catalog?search_text=${encodeURIComponent(`${t.player} card`)}`,
-  "facebook-groups": (t) => `https://www.facebook.com/search/groups/?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  myslabs: (t) => `https://www.myslabs.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  comc: (t) => `https://www.comc.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  cardmarket: (t) => `https://www.cardmarket.com/en/Search/Result?searchText=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  tcgplayer: (t) => `https://www.tcgplayer.com/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}&productType=Cards`,
-  goldin: (t) => `https://www.goldin.com/auctions/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  "fanatics-collect": (t) => `https://www.fanaticscollect.com/en/search?q=${encodeURIComponent(`${t.player} ${t.set}`)}`,
-  etsy: (t) => `https://www.etsy.com/search?q=${encodeURIComponent(`${t.player} ${t.set} card`)}`,
-  amazon: (t) => `https://www.amazon.com/s?k=${encodeURIComponent(`${t.player} ${t.set} ${t.cardNumber}`)}`
+  ebay: (t) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(phrase(t))}`,
+  mercari: (t) => `https://www.mercari.com/search?keyword=${encodeURIComponent(phrase(t))}`,
+  depop: (t) => `https://www.depop.com/search/?q=${encodeURIComponent(phrase(t, "card"))}`,
+  "facebook-marketplace": (t) => `https://www.facebook.com/marketplace/search/?query=${encodeURIComponent(phrase(t))}`,
+  whatnot: (t) => `https://www.whatnot.com/search?query=${encodeURIComponent(phrase(t))}`,
+  poshmark: (t) => `https://www.poshmark.com/search?q=${encodeURIComponent(phrase(t))}`,
+  offerup: (t) => `https://www.offerup.com/search?q=${encodeURIComponent(phrase(t))}`,
+  craigslist: (t) => `https://www.craigslist.org/search/sss?query=${encodeURIComponent(phrase(t))}&sort=date`,
+  vinted: (t) => `https://www.vinted.com/catalog?search_text=${encodeURIComponent(phrase(t, "card"))}`,
+  "facebook-groups": (t) => `https://www.facebook.com/search/groups/?q=${encodeURIComponent(phrase(t))}`,
+  myslabs: (t) => `https://www.myslabs.com/search?q=${encodeURIComponent(phrase(t))}`,
+  comc: (t) => `https://www.comc.com/search?q=${encodeURIComponent(phrase(t))}`,
+  cardmarket: (t) => `https://www.cardmarket.com/en/Search/Result?searchText=${encodeURIComponent(phrase(t))}`,
+  tcgplayer: (t) => `https://www.tcgplayer.com/search?q=${encodeURIComponent(phrase(t))}&productType=Cards`,
+  goldin: (t) => `https://www.goldin.com/auctions/search?q=${encodeURIComponent(phrase(t))}`,
+  "fanatics-collect": (t) => `https://www.fanaticscollect.com/en/search?q=${encodeURIComponent(phrase(t))}`,
+  etsy: (t) => `https://www.etsy.com/search?q=${encodeURIComponent(phrase(t, "card"))}`,
+  amazon: (t) => `https://www.amazon.com/s?k=${encodeURIComponent(phrase(t))}`
 };
 function marketplaceSearchUrl(marketplace, terms) {
   const build = SEARCH_BUILDERS[marketplace];
-  if (!build) return `https://www.google.com/search?q=${encodeURIComponent(terms.player)}`;
+  if (!build) return `https://www.google.com/search?q=${encodeURIComponent(phrase(terms))}`;
   return build(terms);
 }
 

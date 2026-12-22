@@ -20,15 +20,21 @@ export function toRawListings(
     if (!title || !Number.isFinite(price) || price <= 0) return;
 
     let url = item.url?.trim() ?? '';
-    if (!url) {
-      url = pageUrl;
-    } else {
+    if (url && !/^https?:\/\//i.test(url)) {
+      // Relative links captured from the page are resolved against the search
+      // page that was opened.
       try {
-        url = new URL(url, pageUrl).toString();
+        url = pageUrl ? new URL(url, pageUrl).toString() : '';
       } catch {
-        url = pageUrl;
+        url = '';
       }
     }
+    if (!url) {
+      // Without a link to the individual listing the search page is still a
+      // working destination — never leave the listing without a URL.
+      url = pageUrl;
+    }
+    if (!url) return;
 
     const key = `${url}|${title}|${price}`;
     if (seen.has(key)) return;

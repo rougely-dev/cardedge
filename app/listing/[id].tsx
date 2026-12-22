@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import {
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,18 +13,23 @@ import SourceBadge from '@/src/components/SourceBadge';
 import { Pill } from '@/src/components/ui';
 import { MARKETPLACE_MAP } from '@/src/constants/marketplaces';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
+import { openExternalUrl } from '@/src/lib/openLink';
 import { gradeLabel, roiTier } from '@/src/lib/roi';
-import { useAppStore } from '@/src/store/useAppStore';
+import { findListing, useAppStore } from '@/src/store/useAppStore';
 
 export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const results = useAppStore((s) => s.results);
+  const listingCache = useAppStore((s) => s.listingCache);
   const watchlist = useAppStore((s) => s.watchlist);
   const toggleWatch = useAppStore((s) => s.toggleWatch);
   const addAlert = useAppStore((s) => s.addAlert);
 
-  const listing = useMemo(() => results.find((r) => r.id === id), [results, id]);
+  const listing = useMemo(
+    () => findListing(results, listingCache, id),
+    [results, listingCache, id]
+  );
 
   if (!listing) {
     return (
@@ -44,7 +48,7 @@ export default function ListingDetailScreen() {
   const watched = watchlist.includes(listing.cardId);
 
   const openListing = () => {
-    Linking.openURL(listing.url).catch(() => undefined);
+    void openExternalUrl(listing.url);
   };
 
   const breakdown = [

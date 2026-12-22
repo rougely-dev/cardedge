@@ -22,6 +22,8 @@ export interface DeviceTargetReport {
   /** HTTP status of the page load, when the marketplace answered. */
   status?: number;
   error?: string;
+  /** The search page that was opened — the fallback link for a listing. */
+  pageUrl?: string;
 }
 
 export interface DeviceScanResult {

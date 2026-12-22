@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Check, ChevronLeft, CircleAlert, KeyRound, Loader } from 'lucide-react-native';
+import { apiUrl } from '@/src/lib/apiOrigin';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 
 interface ConnectorState {
@@ -75,7 +76,7 @@ export default function ConnectorsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/connectors');
+      const res = await fetch(apiUrl('/api/connectors'));
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       setState(data.connectors);
@@ -96,7 +97,7 @@ export default function ConnectorsScreen() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/connectors', {
+      const res = await fetch(apiUrl('/api/connectors'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(values),

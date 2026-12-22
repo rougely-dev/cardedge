@@ -1,3 +1,4 @@
+import { apiUrl } from '@/src/lib/apiOrigin';
 import { ADAPTERS } from '@/src/lib/adapters';
 import { identifyCard } from '@/src/lib/ai';
 import { Listing, MarketplaceId } from '@/src/types';
@@ -32,10 +33,16 @@ export async function fetchScan(
   signal?.addEventListener('abort', () => controller.abort());
 
   try {
-    const params = new URLSearchParams();
-    if (marketplaces.length) params.set('marketplaces', marketplaces.join(','));
-    if (query.trim()) params.set('q', query.trim());
-    const res = await fetch(`/api/scan?${params.toString()}`, { signal: controller.signal });
+    const query_ = new URLSearchParams();
+    if (marketplaces.length) query_.set('marketplaces', marketplaces.join(','));
+    if (query.trim()) query_.set('q', query.trim());
+    const qs = query_.toString();
+    // The native build has no origin of its own, so the API must be addressed
+    // by its full URL — a relative fetch throws and silently drops us back to
+    // the sample dataset.
+    const res = await fetch(`${apiUrl('/api/scan')}${qs ? `?${qs}` : ''}`, {
+      signal: controller.signal,
+    });
     if (!res.ok) throw new Error(`API responded ${res.status}`);
     const data = await res.json();
     const liveSources: string[] = data.liveSources ?? [];

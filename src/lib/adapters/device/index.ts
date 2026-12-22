@@ -49,7 +49,7 @@ export async function scanDeviceMarkets(
   const liveSources = new Set<MarketplaceId>();
 
   for (const result of results) {
-    const raw = toRawListings(result.report.marketplace, result.items, '');
+    const raw = toRawListings(result.report.marketplace, result.items, result.report.pageUrl ?? '');
     for (const item of raw) {
       const match = identifyCard({
         title: item.title,
