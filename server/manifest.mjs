@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,7 +67,9 @@ export function buildExpoManifest(native, platform, origin, authority) {
   const projectRoot = native.projectRoot ?? '/app';
 
   return {
-    id: native.id,
+    // Metro issues a fresh UUID per manifest response; the stable project
+    // identity lives in `extra.scopeKey`.
+    id: randomUUID(),
     createdAt: new Date().toISOString(),
     runtimeVersion: native.runtimeVersion,
     launchAsset: {
