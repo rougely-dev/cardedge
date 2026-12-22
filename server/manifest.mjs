@@ -86,12 +86,12 @@ export function buildExpoManifest(native, platform, origin, authority) {
         debuggerHost: authority,
         developer: {
           tool: 'expo-cli',
-          projectRoot: '/app',
+          projectRoot: native.projectRoot ?? '/app',
         },
         packagerOpts: {
           dev: true,
         },
-        mainModuleName: native.mainModuleName ?? 'expo-router/entry',
+        mainModuleName: native.mainModuleName ?? 'node_modules/expo-router/entry',
       },
       scopeKey: native.scopeKey,
     },

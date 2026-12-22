@@ -35,7 +35,7 @@ const MIME = {
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
-  '.hbc': 'application/octet-stream',
+  '.hbc': 'application/javascript',
 };
 
 function sendJson(res, status, body) {
@@ -66,6 +66,11 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/health') {
     sendJson(res, 200, { status: 'ok', service: 'cardedge', uptime: process.uptime() });
+    return true;
+  }
+
+  if (url.pathname === '/api/requests') {
+    sendJson(res, 200, { count: requestLog.length, requests: requestLog.slice(-200) });
     return true;
   }
 
@@ -263,6 +268,27 @@ async function serveScanner(res, origin) {
 }
 
 /**
+ * Keeps a short ring buffer of recent requests so the phone's behaviour can be
+ * inspected from the public `/api/requests` endpoint (no SSH needed).
+ */
+const requestLog = [];
+
+function recordRequest(req, url, status) {
+  requestLog.push({
+    at: new Date().toISOString(),
+    method: req.method,
+    path: url.pathname,
+    query: url.searchParams.toString(),
+    status,
+    ua: req.headers['user-agent'] ?? '',
+    accept: req.headers.accept ?? '',
+    expoPlatform: req.headers['expo-platform'] ?? req.headers['exponent-platform'] ?? '',
+    referer: req.headers.referer ?? '',
+  });
+  if (requestLog.length > 300) requestLog.shift();
+}
+
+/**
  * Mirrors request logs to an external collector (when LOG_SINK is set) so we can
  * see exactly what the phone asks for. Never blocks the response.
  */
@@ -288,6 +314,7 @@ function reportRequest(req, url) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
   reportRequest(req, url);
+  res.on('finish', () => recordRequest(req, url, res.statusCode));
 
   if (url.pathname.startsWith('/api/')) {
     try {

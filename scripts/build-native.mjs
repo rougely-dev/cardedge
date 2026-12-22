@@ -53,7 +53,6 @@ async function main() {
     'android',
     '--output-dir',
     'dist-native',
-    '--no-bytecode',
     '--dump-assetmap',
   ]);
 
@@ -129,6 +128,7 @@ async function main() {
     runtimeVersion,
     scopeKey: `@anonymous/cardedge-${Math.random().toString(36).slice(2, 10)}`,
     mainModuleName: 'node_modules/expo-router/entry',
+    projectRoot: '/app',
     expoClient: config,
     platforms,
   };
