@@ -195,6 +195,67 @@ async function serveFile(res, filePath, immutable, contentType) {
 }
 
 /**
+ * Serves a QR code for the Expo link of whichever host the phone is using.
+ */
+async function serveQrCode(res, format, origin) {
+  const host = String(origin).replace(/^https?:\/\//, '');
+  const expoUrl = `exps://${host}`;
+  try {
+    const { default: QRCode } = await import('qrcode');
+    const buffer = format === 'png'
+      ? await QRCode.toBuffer(expoUrl, {
+          width: 720,
+          margin: 2,
+          color: { dark: '#07080Aff', light: '#ffffffff' },
+        })
+      : Buffer.from(
+          await QRCode.toString(expoUrl, {
+            type: 'svg',
+            width: 720,
+            margin: 2,
+            color: { dark: '#07080Aff', light: '#ffffffff' },
+          }),
+          'utf8'
+        );
+    res.writeHead(200, {
+      'content-type': format === 'png' ? MIME['.png'] : MIME['.svg'],
+      'content-length': buffer.length,
+      'cache-control': 'no-cache',
+    });
+    res.end(buffer);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+}
+
+/**
+ * Serves the "open on your phone" page. The Expo link and QR code are rewritten
+ * for the host the phone actually used, so the same page works on Render and on
+ * any temporary tunnel without a rebuild.
+ */
+async function servePhonePage(res, origin) {
+  const host = String(origin).replace(/^https?:\/\//, '');
+  const expoUrl = `exps://${host}`;
+  try {
+    const template = await readFile(join(DIST, 'cardedge-phone.html'), 'utf8');
+    const body = template
+      .replaceAll('__CARDEDGE_EXPO_URL__', expoUrl)
+      .replaceAll('__CARDEDGE_WEB_URL__', origin);
+    const payload = Buffer.from(body, 'utf8');
+    res.writeHead(200, {
+      'content-type': MIME['.html'],
+      'content-length': payload.length,
+      'cache-control': 'no-cache',
+    });
+    res.end(payload);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+}
+
+/**
  * Serves the permanent Expo Go manifest so the phone can open the app from
  * `exps://card-edge.onrender.com` without a Metro server or tunnel.
  */
@@ -339,8 +400,13 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/cardedge-qr.svg' || url.pathname === '/cardedge-qr.png') {
+    await serveQrCode(res, url.pathname.endsWith('.png') ? 'png' : 'svg', requestOrigin(req));
+    return;
+  }
+
   if (url.pathname === '/open') {
-    await serveFile(res, join(DIST, 'cardedge-phone.html'), false, MIME['.html']);
+    await servePhonePage(res, requestOrigin(req));
     return;
   }
 

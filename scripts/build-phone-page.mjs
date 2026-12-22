@@ -13,15 +13,6 @@ const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const PUBLIC_DIR = join(ROOT, 'public');
 
 const EXPO_URL = process.env.CARDEDGE_EXPO_URL ?? 'exps://card-edge.onrender.com';
-const WEB_URL = process.env.CARDEDGE_WEB_URL ?? 'https://card-edge.onrender.com';
-
-function escapeHtml(value) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 async function main() {
   await mkdir(PUBLIC_DIR, { recursive: true });
@@ -105,8 +96,8 @@ async function main() {
   <body>
     <h1>CardEdge</h1>
     <p>Open the live scanner on this phone. It stays on this same address forever — no tunnel, no computer.</p>
-    <a class="open" href="${escapeHtml(EXPO_URL)}">Open in Expo Go</a>
-    <img class="qr" src="/cardedge-qr.svg" alt="QR code for ${escapeHtml(EXPO_URL)}" />
+    <a class="open" href="__CARDEDGE_EXPO_URL__">Open in Expo Go</a>
+    <img class="qr" src="/cardedge-qr.svg" alt="QR code for __CARDEDGE_EXPO_URL__" />
     <div class="card">
       <h2>How to open it</h2>
       <ol>
@@ -115,8 +106,8 @@ async function main() {
         <li>Inside the app, tap the green <strong>radar</strong> button to scan peer-to-peer markets.</li>
       </ol>
       <p class="muted">First load can take up to a minute while the server wakes up. After that it opens instantly.</p>
-      <code>${escapeHtml(EXPO_URL)}</code>
-      <p class="muted">Web dashboard: <a style="color:#7ee2b8" href="${escapeHtml(WEB_URL)}">${escapeHtml(WEB_URL)}</a></p>
+      <code>__CARDEDGE_EXPO_URL__</code>
+      <p class="muted">Web dashboard: <a style="color:#7ee2b8" href="__CARDEDGE_WEB_URL__">__CARDEDGE_WEB_URL__</a></p>
     </div>
   </body>
 </html>
