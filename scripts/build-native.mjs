@@ -14,6 +14,7 @@
  * which is what makes `exp://card-edge.onrender.com` work forever.
  */
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
@@ -21,6 +22,24 @@ const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const DIST = join(ROOT, 'dist');
 const NATIVE_DIR = join(ROOT, 'dist-native');
 const PLATFORMS = ['ios', 'android'];
+
+/**
+ * The anonymous scope key must stay the same between builds, otherwise Expo Go
+ * treats every deploy as a different project. It is committed to the repo so it
+ * survives both rebuilds and fresh deploys.
+ */
+async function resolveScopeKeyId() {
+  const file = join(ROOT, '.cardedge-scope-key');
+  try {
+    const existing = (await readFile(file, 'utf8')).trim();
+    if (existing) return existing;
+  } catch {
+    // fall through and create one
+  }
+  const created = crypto.randomUUID();
+  await writeFile(file, created);
+  return created;
+}
 
 function run(command, args, options = {}) {
   console.log(`> ${command} ${args.join(' ')}`);
@@ -100,6 +119,14 @@ async function main() {
     })
   );
 
+  const introspected = JSON.parse(
+    execFileSync('npx', ['expo', 'config', '--type', 'introspect', '--json'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' },
+    })
+  );
+
   const expoVersion = JSON.parse(
     await readFile(join(ROOT, 'node_modules', 'expo', 'package.json'), 'utf8')
   ).version;
@@ -122,14 +149,18 @@ async function main() {
     };
   }
 
+  const scopeKeyId = await resolveScopeKeyId();
+
   const manifest = {
-    id: `cardedge-${Date.now().toString(36)}`,
+    id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     runtimeVersion,
-    scopeKey: `@anonymous/cardedge-${Math.random().toString(36).slice(2, 10)}`,
+    // The anonymous scope key is stable for a project, exactly like Metro's.
+    scopeKey: `@anonymous/cardedge-${scopeKeyId}`,
     mainModuleName: 'node_modules/expo-router/entry',
     projectRoot: '/app',
     expoClient: config,
+    expoClientInternal: introspected._internal,
     platforms,
   };
 

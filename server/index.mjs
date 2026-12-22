@@ -199,6 +199,20 @@ async function serveFile(res, filePath, immutable, contentType) {
 }
 
 /**
+ * Serves the exported native bundle for a platform at Metro's canonical path.
+ */
+async function serveNativeBundle(res, platform) {
+  const native = await loadNativeManifest();
+  const target = native?.platforms?.[platform] ?? native?.platforms?.ios;
+  if (!target) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+    return;
+  }
+  await serveFile(res, join(DIST, target.bundle), true, MIME['.hbc']);
+}
+
+/**
  * Serves a QR code for the Expo link of whichever host the phone is using.
  */
 async function serveQrCode(res, format, origin) {
@@ -418,6 +432,22 @@ const server = createServer(async (req, res) => {
     const forwardedProto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
     const proto = forwardedProto || 'https';
     await serveScanner(res, `${proto}://${req.headers.host ?? 'localhost'}`);
+    return;
+  }
+
+  // Expo Go sometimes builds the bundle URL itself from `mainModuleName`
+  // instead of using the manifest's launch asset, so serve the exported bundle
+  // at Metro's canonical path too.
+  if (url.pathname === '/node_modules/expo-router/entry.bundle') {
+    const platform = (
+      req.headers['expo-platform'] ??
+      req.headers['exponent-platform'] ??
+      url.searchParams.get('platform') ??
+      'ios'
+    )
+      .toString()
+      .toLowerCase();
+    await serveNativeBundle(res, platform);
     return;
   }
 

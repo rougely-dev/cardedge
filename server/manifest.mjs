@@ -63,10 +63,11 @@ export function buildExpoManifest(native, platform, origin, authority) {
   if (!target) return null;
 
   const iconUrl = `${origin}/assets/assets/images/icon.png`;
+  const projectRoot = native.projectRoot ?? '/app';
 
   return {
     id: native.id,
-    createdAt: native.createdAt,
+    createdAt: new Date().toISOString(),
     runtimeVersion: native.runtimeVersion,
     launchAsset: {
       key: 'bundle',
@@ -79,6 +80,13 @@ export function buildExpoManifest(native, platform, origin, authority) {
       eas: {},
       expoClient: {
         ...native.expoClient,
+        _internal: {
+          ...native.expoClientInternal,
+          projectRoot,
+          dynamicConfigPath: {},
+          staticConfigPath: `${projectRoot}/app.json`,
+          packageJsonPath: `${projectRoot}/package.json`,
+        },
         hostUri: authority,
         iconUrl,
       },
@@ -86,15 +94,12 @@ export function buildExpoManifest(native, platform, origin, authority) {
         debuggerHost: authority,
         developer: {
           tool: 'expo-cli',
-          projectRoot: native.projectRoot ?? '/app',
+          projectRoot,
         },
         packagerOpts: {
           // The bundle we serve is an exported (production) build, so Expo Go
           // must not treat it as a live development session.
           dev: false,
-          minify: true,
-          urlType: 'https',
-          hostType: 'https',
         },
         mainModuleName: native.mainModuleName ?? 'node_modules/expo-router/entry',
       },
@@ -107,14 +112,14 @@ export function buildExpoManifest(native, platform, origin, authority) {
  * Serializes the manifest as `multipart/mixed`, the format Expo Go expects.
  */
 export function serializeMultipartManifest(manifest) {
-  const boundary = `----formdata-cardedge${Math.random().toString(36).slice(2, 10)}`;
+  const boundary = `----formdata-${Math.random().toString(36).slice(2, 10)}`;
   const body = [
     `--${boundary}\r\n`,
     'Content-Disposition: form-data; name="manifest"; filename="manifest"\r\n',
     'Content-Type: application/json\r\n',
     '\r\n',
     JSON.stringify(manifest),
-    `\r\n--${boundary}--\r\n`,
+    `\r\n--${boundary}--\r\n\r\n`,
   ].join('');
   return { contentType: `multipart/mixed; boundary=${boundary}`, body };
 }
