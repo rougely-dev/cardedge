@@ -122,7 +122,7 @@ export default function SourcesScreen() {
               <Text style={styles.phoneTitle}>Free &amp; unlimited: scan peer-to-peer from this phone</Text>
               <Text style={styles.phoneText}>
                 Mercari, Depop, Poshmark, Vinted, OfferUp and Whatnot block cloud servers outright, but they
-                allow a normal phone on your home connection. CardEdge opens each marketplace inside the app on
+                allow a normal phone on your home connection. Card Edge opens each marketplace inside the app on
                 this device, reads the real listings and scores them here — no API key, no proxy, no credits.
               </Text>
               <Text style={styles.phoneNote}>
@@ -150,7 +150,7 @@ export default function SourcesScreen() {
               </Text>
               <Text style={styles.guideStep}>
                 4. Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot and Facebook Groups block cloud servers
-                outright. On a phone they work fine — CardEdge scans them from this device for free. To pull
+                outright. On a phone they work fine — Card Edge scans them from this device for free. To pull
                 real listings from the hosted server instead, add a residential proxy key to Render — either
                 SCRAPINGBEE_API_KEY, or NOVADA_API_KEY together with NOVADA_PROXY_URL.
               </Text>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates the permanent "open CardEdge on your phone" page plus a QR code.
+ * Generates the permanent "open Card Edge on your phone" page plus a QR code.
  *
  * The page is copied into the web build (public/ is exported to dist/) and is
  * reachable at https://card-edge.onrender.com/open
@@ -34,7 +34,7 @@ async function main() {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>CardEdge — Open on your phone</title>
+    <title>Card Edge — Open on your phone</title>
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
@@ -94,7 +94,7 @@ async function main() {
     </style>
   </head>
   <body>
-    <h1>CardEdge</h1>
+    <h1>Card Edge</h1>
     <p>Open the live scanner on this phone. It stays on this same address forever — no tunnel, no computer.</p>
     <a class="open" href="__CARDEDGE_EXPO_URL__">Open in Expo Go</a>
     <img class="qr" src="/cardedge-qr.svg" alt="QR code for __CARDEDGE_EXPO_URL__" />

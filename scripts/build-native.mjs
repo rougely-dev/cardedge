@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds a permanent, self-hosted Expo Go manifest for the CardEdge app.
+ * Builds a permanent, self-hosted Expo Go manifest for the Card Edge app.
  *
  * Expo Go can load an app from any server that answers the Expo manifest
  * protocol. Metro (the usual dev server) is not something we can keep running

@@ -123,7 +123,7 @@ export default function ConnectorsScreen() {
 
       <Text style={styles.title}>Live data connectors</Text>
       <Text style={styles.sub}>
-        CardEdge only shows real marketplace listings for sources that have a working connector. Add the keys
+        Card Edge only shows real marketplace listings for sources that have a working connector. Add the keys
         below and the matching sources switch from SAMPLE to LIVE automatically.
       </Text>
 
@@ -170,7 +170,7 @@ export default function ConnectorsScreen() {
         <Text style={styles.localTitle}>Free &amp; unlimited: scan peer-to-peer from this phone</Text>
         <Text style={styles.localText}>
           Mercari, Depop, Poshmark, Vinted, OfferUp and Whatnot block cloud servers (403), but they allow your
-          home connection. CardEdge opens each marketplace inside the app on this device and scores the real
+          home connection. Card Edge opens each marketplace inside the app on this device and scores the real
           listings it sees — no API key, no proxy, no credits, no limits. Just run a scan on your phone.
         </Text>
         <Text style={styles.localNote}>

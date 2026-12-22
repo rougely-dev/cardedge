@@ -22,7 +22,7 @@ export function BrandBanner({ width, style }: { width?: number; style?: ViewStyl
         source={HEADER}
         style={styles.banner}
         resizeMode="cover"
-        accessibilityLabel="CardEdge 10 header"
+        accessibilityLabel="Card Edge header"
       />
     </View>
   );

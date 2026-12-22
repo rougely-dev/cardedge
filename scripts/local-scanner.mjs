@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * CardEdge Local Scanner
+ * Card Edge Local Scanner
  *
  * Mercari, Depop, Poshmark, Vinted, OfferUp and Whatnot block cloud servers
  * with Cloudflare/Akamai (403). They do NOT block a normal home broadband
  * connection — so this script runs on YOUR computer, fetches real listings over
- * your home IP, and pushes them to the hosted CardEdge app.
+ * your home IP, and pushes them to the hosted Card Edge app.
  *
  * No API keys. No proxy. No credits. No limits beyond the marketplaces' own
  * rate limits and being a courteous visitor.
@@ -316,7 +316,7 @@ async function postResults(listings, reports) {
 /* ------------------------------------------------------------------ */
 
 async function main() {
-  console.log('CardEdge local scanner — fetching over your home connection');
+  console.log('Card Edge local scanner — fetching over your home connection');
   console.log(`Posting to: ${POST_URL}\n`);
 
   const puppeteer = FORCE_FETCH ? null : await loadPuppeteer();

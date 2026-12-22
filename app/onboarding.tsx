@@ -48,7 +48,7 @@ export default function OnboardingScreen() {
           <View>
             <BrandBanner style={styles.banner} />
             <BrandLogo size={92} style={styles.logoImage} />
-            <Text style={styles.title}>CardEdge 10</Text>
+            <Text style={styles.title}>Card Edge</Text>
             <Text style={styles.subtitle}>
               We scan listings across the places people actually sell cards — Mercari, Depop, Facebook Marketplace,
               OfferUp, Poshmark, eBay, Whatnot, Craigslist, Vinted and more — then match each one to recent sold

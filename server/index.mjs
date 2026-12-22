@@ -541,5 +541,5 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`CardEdge listening on http://${HOST}:${PORT}`);
+  console.log(`Card Edge listening on http://${HOST}:${PORT}`);
 });

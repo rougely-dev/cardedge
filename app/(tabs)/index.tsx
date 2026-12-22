@@ -119,7 +119,7 @@ export default function OpportunityFeed() {
               <View style={styles.brandRow}>
                 <BrandLogo size={40} />
                 <View style={styles.flex}>
-                  <Text style={styles.brand}>CardEdge</Text>
+                  <Text style={styles.brand}>Card Edge</Text>
                   <Text style={styles.brandSub}>High-ROI sports card radar</Text>
                 </View>
                 <Pressable style={styles.scanBtn} onPress={runScan} disabled={scan.status === 'scanning'}>

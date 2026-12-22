@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "CardEdge",
+    "name": "Card Edge",
     "slug": "cardedge",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -26,8 +26,8 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "CardEdge — High-ROI Sports Card Radar",
-      "shortName": "CardEdge",
+      "name": "Card Edge — High-ROI Sports Card Radar",
+      "shortName": "Card Edge",
       "description": "Finds the highest-ROI sports cards listed across secondary marketplaces.",
       "themeColor": "#07080A",
       "backgroundColor": "#07080A"
