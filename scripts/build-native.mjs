@@ -157,6 +157,9 @@ async function main() {
     runtimeVersion,
     // The anonymous scope key is stable for a project, exactly like Metro's.
     scopeKey: `@anonymous/cardedge-${scopeKeyId}`,
+    // Expo Go refuses to open a dev-server manifest unless this matches the
+    // account it is signed in to.
+    expoGoUsername: process.env.EXPO_GO_USERNAME ?? 'stjerome',
     mainModuleName: 'node_modules/expo-router/entry',
     projectRoot: '/app',
     expoClient: config,

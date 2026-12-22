@@ -92,6 +92,9 @@ export function buildExpoManifest(native, platform, origin, authority) {
       },
       expoGo: {
         debuggerHost: authority,
+        // Expo Go refuses to open a dev-server manifest when this is missing or
+        // does not match the account it is signed in to.
+        username: native.expoGoUsername ?? process.env.EXPO_GO_USERNAME ?? 'stjerome',
         developer: {
           tool: 'expo-cli',
           projectRoot,

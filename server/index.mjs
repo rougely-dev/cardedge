@@ -362,6 +362,7 @@ function recordRequest(req, url, status) {
     ua: req.headers['user-agent'] ?? '',
     accept: req.headers.accept ?? '',
     expoPlatform: req.headers['expo-platform'] ?? req.headers['exponent-platform'] ?? '',
+    expectSignature: req.headers['expo-expect-signature'] ?? '',
     referer: req.headers.referer ?? '',
   });
   if (requestLog.length > 300) requestLog.shift();
