@@ -13,7 +13,9 @@ catalog, and ranks them as "opportunities" using comps, marketplace fees and shi
 - Server: `server/index.mjs` (static file server + `/api/*`), bundled from `src/server/entry.ts` into `server/api/index.mjs`.
 - Deploy: Render (`render.yaml`), branch `master`, auto-deploy via `.github/workflows/deploy-render.yml`.
 - Production URL: `https://card-edge.onrender.com`.
-- Expo Go username is fixed at `stjerome` — keep it stable so existing QR codes work.
+- The manifest no longer sends an `expoGo.username`. Expo Go compares that value with the
+  account signed in on the phone and aborts the launch on a mismatch, so it must stay unset
+  (Metro never sends one).
 
 ## Layout / artwork decisions
 
