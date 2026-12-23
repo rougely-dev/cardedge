@@ -36,6 +36,12 @@ export interface Comps {
   soldCount90d: number;
   latestSoldAt: string;
   currency: 'USD';
+  /**
+   * 'live' when the numbers come from real sold listings, 'catalog-estimate'
+   * when they are the built-in reference estimates. The UI labels the
+   * difference so an estimate is never presented as a fact.
+   */
+  source?: 'live' | 'catalog-estimate';
 }
 
 export type MarketplaceId =
@@ -98,6 +104,11 @@ export interface Listing {
   photoQuality: 'phone' | 'scanned' | 'stock';
   /** True when the listing came from a live marketplace API rather than the bundled sample dataset. */
   live: boolean;
+  /**
+   * 'item' when the URL points at the individual listing, 'search' when the
+   * marketplace only exposed a search results page.
+   */
+  linkKind?: 'item' | 'search';
 }
 
 export interface ScoredListing extends Listing {
@@ -110,6 +121,8 @@ export interface ScoredListing extends Listing {
   profit: number;
   breakEvenPrice: number;
   score: number;
+  /** True when the ROI/profit are built from catalog estimates, not real sold comps. */
+  roiIsEstimate: boolean;
 }
 
 export interface SavedSearch {

@@ -7,7 +7,7 @@ import { fetchScan } from '@/src/lib/apiClient';
 import { scanDeviceMarkets } from '@/src/lib/adapters/device';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { scoreAll } from '@/src/lib/roi';
-import { matchesTokens } from '@/src/lib/normalize';
+import { buildHaystack, filterByQuery, matchesQueryTokens } from '@/src/lib/queryMatch';
 import { Alert, MarketplaceId, SavedSearch, ScoredListing, SortMode, Sport } from '@/src/types';
 
 export interface Filters {
@@ -20,6 +20,8 @@ export interface Filters {
   sort: SortMode;
   minConfidence: number;
   onlyFreeShipping: boolean;
+  /** Show only listings that came from a live marketplace, not the sample set. */
+  liveOnly: boolean;
 }
 
 export interface ScanState {
@@ -30,6 +32,8 @@ export interface ScanState {
   demoSources: string[];
   /** Peer-to-peer marketplaces that were scanned on this phone. */
   deviceSources: string[];
+  /** Per-marketplace result of the on-device scan, including failures. */
+  deviceReports: { marketplace: MarketplaceId; found: number; durationMs: number; error?: string }[];
   /** Upstream marketplace requests made during the last scan (proxy credits used). */
   upstreamFetches: number;
   scanned: MarketplaceId[];
@@ -37,6 +41,10 @@ export interface ScanState {
   lastScanAt: string | null;
   durationMs: number;
   listingsFound: number;
+  /** Listings that came from a live marketplace. */
+  liveCount: number;
+  /** Listings that came from the bundled sample dataset (illustrative only). */
+  sampleCount: number;
 }
 
 interface AppState {
@@ -81,6 +89,7 @@ const DEFAULT_FILTERS: Filters = {
   sort: 'roi',
   minConfidence: 0,
   onlyFreeShipping: false,
+  liveOnly: false,
 };
 
 export const useAppStore = create<AppState>()((set, get) => ({
@@ -102,7 +111,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
     liveSources: [],
     demoSources: [],
     deviceSources: [],
+    deviceReports: [],
     upstreamFetches: 0,
+    liveCount: 0,
+    sampleCount: 0,
   },
 
   completeOnboarding: () => set({ onboarded: true }),
@@ -169,7 +181,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
         liveSources: [],
         demoSources: [],
         deviceSources: [],
+        deviceReports: [],
         upstreamFetches: 0,
+        liveCount: 0,
+        sampleCount: 0,
       },
     });
 
@@ -191,8 +206,20 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const liveSources = [...new Set([...response.liveSources, ...device.liveSources])];
     const demoSources = response.demoSources.filter((id) => !liveSources.includes(id));
     const source = liveSources.length ? (demoSources.length ? 'mixed' : 'live') : response.source;
-    const scored = scoreAll(listings);
+
+    // When a marketplace produced real listings, its sample rows are dropped
+    // so a live deal is never mixed with an illustrative one for the same
+    // source. The server does this for its own live connectors; the on-device
+    // scan needs the same rule applied here.
+    const merged = listings.filter((l) => l.live || !liveSources.includes(l.marketplace));
+
+    const scored = scoreAll(merged).sort((a, b) => {
+      // Live listings come first at equal ROI.
+      if (a.live !== b.live) return a.live ? -1 : 1;
+      return b.score - a.score;
+    });
     const deviceSources = [...device.liveSources];
+    const liveCount = scored.filter((l) => l.live).length;
 
     set({
       results: scored,
@@ -211,7 +238,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
         liveSources,
         demoSources,
         deviceSources,
+        deviceReports: device.reports,
         upstreamFetches: response.upstreamFetches + device.upstreamFetches,
+        liveCount,
+        sampleCount: scored.length - liveCount,
       },
     });
   },
@@ -280,21 +310,41 @@ export function persistStore() {
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload)).catch(() => undefined);
 }
 
+/**
+ * Applies every filter to the results.
+ *
+ * The free-text search is matched against the rich haystack and relaxed when
+ * a strict match would empty the feed — the old per-listing check meant a
+ * two-word query collapsed the whole list to a handful of rows.
+ */
+export function applyFilters(
+  results: ScoredListing[],
+  filters: Filters,
+  enabled: MarketplaceId[]
+): ScoredListing[] {
+  const base = results.filter((r) => {
+    if (!enabled.includes(r.marketplace)) return false;
+    if (filters.liveOnly && !r.live) return false;
+    if (r.roiPct < filters.minRoi) return false;
+    if (r.price < filters.minPrice || r.price > filters.maxPrice) return false;
+    if (filters.minConfidence > 0 && r.matchConfidence < filters.minConfidence) return false;
+    if (filters.condition !== 'all' && r.condition !== filters.condition) return false;
+    if (filters.sports.length && !filters.sports.includes(r.identity.sport)) return false;
+    if (filters.onlyFreeShipping && r.shipping !== 0) return false;
+    return true;
+  });
+
+  return filters.query.trim()
+    ? filterByQuery(base, filters.query, (r) => buildHaystack(r))
+    : base;
+}
+
+/**
+ * True when a listing matches the free-text search.
+ */
 export function matchesQuery(listing: ScoredListing, query: string): boolean {
-  return matchesTokens(
-    [
-      listing.identity.player,
-      listing.identity.set,
-      String(listing.identity.year),
-      listing.identity.cardNumber,
-      listing.identity.parallel,
-      listing.identity.sport,
-      listing.title,
-      listing.grading.grader,
-      listing.grading.grade ? String(listing.grading.grade) : '',
-    ].join(' '),
-    query
-  );
+  if (!query.trim()) return true;
+  return matchesQueryTokens(buildHaystack(listing), query);
 }
 
 /**

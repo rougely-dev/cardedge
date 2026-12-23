@@ -4,7 +4,7 @@ import { CATALOG, COMPS } from '@/src/lib/catalog';
 import { identifyCard } from '@/src/lib/ai';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { scoreListing } from '@/src/lib/roi';
-import { matchesTokens } from '@/src/lib/normalize';
+import { buildHaystack, filterByQuery } from '@/src/lib/queryMatch';
 import { ebayCredentialsFromEnv, searchEbay } from '@/src/lib/adapters/live/ebay';
 import { etsyCredentialsFromEnv, searchEtsy } from '@/src/lib/adapters/live/etsy';
 import { ProxyConfig } from '@/src/lib/adapters/live/http';
@@ -215,15 +215,11 @@ export async function scanAll(marketplaceIds: string[], query = '') {
   const local = localListings().filter((l) => ids.includes(l.marketplace));
   local.forEach((l) => liveMarketplaces.add(l.marketplace));
 
-  const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace))
-    .filter((l) => !liveMarketplaces.has(l.marketplace))
-    .filter((l) =>
-      matchesTokens(
-        `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber} ${l.identity.parallel}`,
-        query
-      )
-    )
-    .map((l) => matchListing({ ...l, live: false }));
+  const demoListings = filterByQuery(
+    MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)),
+    query,
+    (l) => buildHaystack(l)
+  ).map((l) => matchListing({ ...l, live: false }));
 
   const all = [...listings, ...local, ...demoListings].map((l) => scoreListing(l));
 

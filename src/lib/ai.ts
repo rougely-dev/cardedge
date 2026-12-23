@@ -1,4 +1,5 @@
 import { CATALOG, CatalogCard } from '@/src/lib/catalog';
+import { aliasesFor, SET_KEYWORDS } from '@/src/lib/queryMatch';
 import { CardIdentity } from '@/src/types';
 
 export type PhotoQuality = 'phone' | 'scanned' | 'stock';
@@ -20,24 +21,11 @@ export interface MatchResult {
   alternatives: { cardId: string; confidence: number }[];
 }
 
-const SET_KEYWORDS: { token: string; set: string }[] = [
-  { token: 'prizm', set: 'Prizm' },
-  { token: 'optic', set: 'Optic' },
-  { token: 'donruss', set: 'Donruss' },
-  { token: 'topps', set: 'Topps' },
-  { token: 'projected', set: 'Projected' },
-  { token: 'contenders', set: 'Contenders' },
-  { token: 'chrome', set: 'Chrome' },
-  { token: 'bowman', set: 'Bowman' },
-  { token: 'elite', set: 'Elite' },
-  { token: 'uda', set: 'Upper Deck' },
-  { token: 'upper deck', set: 'Upper Deck' },
-  { token: 'chronicles', set: 'Chronicles' },
-  { token: 'diamond', set: 'Diamond' },
-  { token: 'prospect', set: 'Prospect' },
-  { token: 'absolute', set: 'Absolute' },
-  { token: 'flawless', set: 'Flawless' },
-];
+/**
+ * The nickname table and the set vocabulary live in `queryMatch` so the
+ * identification layer and the search filter agree on what a title means.
+ */
+export { PLAYER_ALIASES, aliasesFor } from '@/src/lib/queryMatch';
 
 const PARALLEL_KEYWORDS = [
   'rated rookie',
@@ -67,28 +55,6 @@ const SPORT_KEYWORDS: Record<string, string[]> = {
   Racing: ['f1', 'nascar', 'racing', 'formula'],
   Wrestling: ['wrestling', 'wwe', 'aew'],
 };
-
-/** Common nicknames and short names used in marketplace listing titles. */
-const PLAYER_ALIASES: Record<string, string[]> = {
-  'victor wembanyama': ['wemby', 'wemby wembanyama', 'wembanyama'],
-  'nikola jokic': ['jokic', 'joker'],
-  'erling haaland': ['haaland', 'erling'],
-  'kylian mbappe': ['mbappe', 'kyrian'],
-  'lionel messi': ['messi', 'leo messi'],
-  'vinicius junior': ['vini', 'vinicius jr'],
-  'shohei ohtani': ['ohtani', 'shohei'],
-  'mike trout': ['trout'],
-  'aaron judge': ['judge'],
-  'jalen hurts': ['hurts'],
-};
-
-function aliasesFor(player: string): string[] {
-  const key = player
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  return PLAYER_ALIASES[key] ?? [];
-}
 
 function normalize(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();

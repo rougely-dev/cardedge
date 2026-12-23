@@ -2,7 +2,7 @@ import { CATALOG, COMPS, compKey } from '@/src/lib/catalog';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { Comps, Grading, Listing, MarketplaceId, CardIdentity } from '@/src/types';
 import { ListingQuery, MarketplaceAdapter, RawListing } from '@/src/lib/adapters/types';
-import { matchesTokens } from '@/src/lib/normalize';
+import { buildHaystack, filterByQuery } from '@/src/lib/queryMatch';
 import { isUsablePrice } from '@/src/constants/pricing';
 
 /**
@@ -23,18 +23,22 @@ export class MockMarketplaceAdapter implements MarketplaceAdapter {
 
   async search(query: ListingQuery): Promise<RawListing[]> {
     const limit = query.limit ?? 60;
-    return MOCK_LISTINGS.filter((l) => l.marketplace === this.id)
-      .filter((l) => {
-        if (query.text) {
-          const hay = `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber} ${l.identity.parallel}`;
-          if (!matchesTokens(hay, query.text)) return false;
-        }
-        if (query.minPrice !== undefined && l.price < query.minPrice) return false;
-        if (query.maxPrice !== undefined && l.price > query.maxPrice) return false;
-        if (query.condition && l.condition !== query.condition) return false;
-        if (!isUsablePrice(l.price, l.title, l.description)) return false;
-        return true;
-      })
+    const candidates = MOCK_LISTINGS.filter((l) => l.marketplace === this.id).filter((l) => {
+      if (query.minPrice !== undefined && l.price < query.minPrice) return false;
+      if (query.maxPrice !== undefined && l.price > query.maxPrice) return false;
+      if (query.condition && l.condition !== query.condition) return false;
+      if (!isUsablePrice(l.price, l.title, l.description)) return false;
+      return true;
+    });
+
+    // The search text is matched against the rich haystack (nicknames, year,
+    // grade, card number) and relaxed when a strict match would leave the
+    // feed empty — a two-word query used to collapse the whole list.
+    const matched = query.text
+      ? filterByQuery(candidates, query.text, (l) => buildHaystack(l))
+      : candidates;
+
+    return matched
       .slice(0, limit)
       .map((l) => ({
         id: l.id,
