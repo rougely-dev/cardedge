@@ -33,6 +33,10 @@ export function scoreListing(listing: Listing): ScoredListing {
     roiPct,
     breakEvenPrice,
     score: Math.round(score * 100) / 100,
+    // The ROI is only as good as the comps behind it. Until real sold
+    // listings feed the comps, the numbers are reference estimates and the UI
+    // has to say so.
+    roiIsEstimate: comps.source !== 'live',
   };
 }
 

@@ -144,6 +144,9 @@ export function buildComps(cards: CatalogCard[]): Record<string, Comps> {
         soldCount90d: count,
         latestSoldAt: new Date(now - daysAgo * 86400000).toISOString(),
         currency: 'USD',
+        // These are reference estimates from the built-in catalog, not real
+        // sold listings — the UI has to label them as estimates.
+        source: 'catalog-estimate',
       };
     });
   });

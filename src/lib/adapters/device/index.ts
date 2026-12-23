@@ -87,18 +87,40 @@ export async function scanDeviceMarkets(
         location: item.location,
         photoQuality: item.photoQuality,
         live: true,
+        linkKind: item.linkKind,
       });
       liveSources.add(item.marketplace);
     }
   }
 
+  // One report per marketplace, not per page: several pages are opened for
+  // the same source, and the user only cares whether the source worked.
+  const reportByMarketplace = new Map<
+    MarketplaceId,
+    { found: number; durationMs: number; error?: string }
+  >();
+  for (const result of results) {
+    const id = result.report.marketplace;
+    const found = listings.filter((l) => l.marketplace === id).length;
+    const existing = reportByMarketplace.get(id);
+    if (existing) {
+      existing.found = Math.max(existing.found, found);
+      existing.durationMs += result.report.durationMs;
+      if (!existing.error && result.report.error) existing.error = result.report.error;
+    } else {
+      reportByMarketplace.set(id, {
+        found,
+        durationMs: result.report.durationMs,
+        error: result.report.error,
+      });
+    }
+  }
+
   return {
     listings,
-    reports: results.map((r) => ({
-      marketplace: r.report.marketplace,
-      found: listings.filter((l) => l.marketplace === r.report.marketplace).length,
-      durationMs: r.report.durationMs,
-      error: r.report.error,
+    reports: [...reportByMarketplace.entries()].map(([marketplace, report]) => ({
+      marketplace,
+      ...report,
     })),
     liveSources: [...liveSources],
     upstreamFetches: results.length,

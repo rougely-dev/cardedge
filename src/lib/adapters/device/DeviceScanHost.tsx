@@ -110,7 +110,13 @@ export default function DeviceScanHost() {
         const key = `${item.url ?? ''}|${title}|${price}`;
         if (collected.seen.has(key)) continue;
         collected.seen.add(key);
-        collected.items.push({ title, price, url: item.url, seller: item.seller });
+        collected.items.push({
+          title,
+          price,
+          url: item.url,
+          seller: item.seller,
+          linkKind: item.linkKind,
+        });
       }
     },
     []

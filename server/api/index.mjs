@@ -354,7 +354,10 @@ function buildComps(cards) {
         count,
         soldCount90d: count,
         latestSoldAt: new Date(now - daysAgo * 864e5).toISOString(),
-        currency: "USD"
+        currency: "USD",
+        // These are reference estimates from the built-in catalog, not real
+        // sold listings — the UI has to label them as estimates.
+        source: "catalog-estimate"
       };
     });
   });
@@ -367,7 +370,66 @@ function gradeKeyFor(condition, grader, grade, sub) {
   return `${grader} ${grade}`;
 }
 
-// src/lib/ai.ts
+// src/lib/normalize.ts
+function normalizeText(value) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// src/lib/queryMatch.ts
+var PLAYER_ALIASES = {
+  "victor wembanyama": ["wemby", "wemby wembanyama", "wembanyama"],
+  "nikola jokic": ["jokic", "joker"],
+  "erling haaland": ["haaland", "erling"],
+  "kylian mbappe": ["mbappe", "kyrian"],
+  "lionel messi": ["messi", "leo messi"],
+  "vinicius junior": ["vini", "vinicius jr"],
+  "shohei ohtani": ["ohtani", "shohei"],
+  "mike trout": ["trout"],
+  "aaron judge": ["judge"],
+  "jalen hurts": ["hurts"],
+  "gonzalo vivian bernal": ["vivian bernal", "vivian"],
+  "sergio ramos garcia": ["sergi ramos", "ramos"],
+  "jude bellingham": ["bellingham", "bellingham jr"],
+  "gunnar henderson": ["gunnar"],
+  "connor mcdavid": ["mcdavid", "mcdave"],
+  "anthony edwards": ["ant edwards", "edwards"],
+  "stephen curry": ["curry"],
+  "lamar jackson": ["lamar"],
+  "patrick mahomes": ["mahomes"],
+  "fernando tatis jr": ["tatis", "tatis jr"],
+  "mookie betts": ["betts"],
+  "cristiano ronaldo": ["ronaldo", "cr7"],
+  "kylian mbappe cosanu": ["mbappe"]
+};
+function aliasKey(player) {
+  return player.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+function aliasesFor(player) {
+  return PLAYER_ALIASES[aliasKey(player)] ?? [];
+}
+function buildHaystack(source) {
+  const { identity, title, description, grading } = source;
+  const player = identity.player ?? "";
+  const surname = player.split(" ").slice(-1)[0] ?? "";
+  const firstName = player.split(" ")[0] ?? "";
+  const aliases = aliasesFor(player);
+  return [
+    player,
+    ...aliases,
+    surname,
+    firstName,
+    identity.set,
+    String(identity.year),
+    identity.cardNumber,
+    identity.parallel,
+    identity.sport,
+    grading?.grader ?? "",
+    grading?.grade != null ? String(grading.grade) : "",
+    grading?.sub ?? "",
+    title,
+    description ?? ""
+  ].filter(Boolean).join(" ");
+}
 var SET_KEYWORDS = [
   { token: "prizm", set: "Prizm" },
   { token: "optic", set: "Optic" },
@@ -384,8 +446,101 @@ var SET_KEYWORDS = [
   { token: "diamond", set: "Diamond" },
   { token: "prospect", set: "Prospect" },
   { token: "absolute", set: "Absolute" },
-  { token: "flawless", set: "Flawless" }
+  { token: "flawless", set: "Flawless" },
+  { token: "futura", set: "Optic" },
+  { token: "sapphire", set: "Sapphire" },
+  { token: "ruby", set: "Ruby" },
+  { token: "shimmer", set: "Shimmer" }
 ];
+var SET_TOKENS = new Set(SET_KEYWORDS.map((k) => k.token));
+var PARALLEL_WORDS = /* @__PURE__ */ new Set([
+  "rc",
+  "rookie",
+  "rated",
+  "auto",
+  "autograph",
+  "sign",
+  "signed",
+  "refractor",
+  "parallel",
+  "numbered",
+  "variant",
+  "print",
+  "check",
+  "base",
+  "gold",
+  "silver",
+  "sg",
+  "sp"
+]);
+var GRADER_WORDS = /* @__PURE__ */ new Set(["psa", "bgs", "cgc", "sgc", "graded", "grade"]);
+function classify(token) {
+  if (/^(19|20)\d{2}$/.test(token)) return "year";
+  if (/^\d{1,3}$/.test(token)) return "card";
+  if (GRADER_WORDS.has(token)) return "grade";
+  if (SET_TOKENS.has(token)) return "set";
+  if (PARALLEL_WORDS.has(token)) return "parallel";
+  return "required";
+}
+function tokenMatches(haystack, token) {
+  if (!token) return true;
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const boundary = new RegExp(`(^|[^a-z0-9])#?${escaped}([^a-z0-9]|$)`);
+  if (boundary.test(haystack)) return true;
+  return token.length >= 4 && haystack.includes(token);
+}
+function queryTokens(query) {
+  return normalizeText(query).split(/\s+/).filter(Boolean);
+}
+function matchesQueryTokens(haystack, query) {
+  const tokens = queryTokens(query);
+  if (!tokens.length) return true;
+  const hay = normalizeText(haystack);
+  return tokens.every((token) => tokenMatches(hay, token));
+}
+function scoreQueryTokens(haystack, query) {
+  const tokens = queryTokens(query);
+  if (!tokens.length) return 0;
+  const hay = normalizeText(haystack);
+  return tokens.filter((token) => tokenMatches(hay, token)).length;
+}
+function filterByQuery(items, query, toHaystack, options) {
+  const tokens = queryTokens(query);
+  if (!tokens.length) return items;
+  const minResults = options?.minResults ?? 12;
+  const haystacks = items.map(toHaystack);
+  const strict = items.filter((_, index) => matchesQueryTokens(haystacks[index], query));
+  if (strict.length >= minResults) return strict;
+  const groups = ["grade", "parallel", "year", "card", "set"];
+  const seen = new Set(strict);
+  for (const group of groups) {
+    const optional = tokens.filter((token) => classify(token) === group);
+    if (!optional.length) continue;
+    const required = tokens.filter((token) => classify(token) !== group);
+    const relaxed = items.filter((_, index) => {
+      const hay = haystacks[index];
+      return required.every((token) => tokenMatches(normalizeText(hay), token));
+    });
+    for (const item of relaxed) seen.add(item);
+    if (seen.size >= minResults) break;
+  }
+  if (seen.size === 0) {
+    let best = 0;
+    const scored = items.map((item, index) => ({
+      item,
+      score: scoreQueryTokens(haystacks[index], query)
+    }));
+    scored.forEach((entry) => {
+      if (entry.score > best) best = entry.score;
+    });
+    if (best > 0) {
+      scored.filter((entry) => entry.score === best).forEach((entry) => seen.add(entry.item));
+    }
+  }
+  return items.filter((item) => seen.has(item));
+}
+
+// src/lib/ai.ts
 var PARALLEL_KEYWORDS = [
   "rated rookie",
   "rookie",
@@ -413,22 +568,6 @@ var SPORT_KEYWORDS = {
   Racing: ["f1", "nascar", "racing", "formula"],
   Wrestling: ["wrestling", "wwe", "aew"]
 };
-var PLAYER_ALIASES = {
-  "victor wembanyama": ["wemby", "wemby wembanyama", "wembanyama"],
-  "nikola jokic": ["jokic", "joker"],
-  "erling haaland": ["haaland", "erling"],
-  "kylian mbappe": ["mbappe", "kyrian"],
-  "lionel messi": ["messi", "leo messi"],
-  "vinicius junior": ["vini", "vinicius jr"],
-  "shohei ohtani": ["ohtani", "shohei"],
-  "mike trout": ["trout"],
-  "aaron judge": ["judge"],
-  "jalen hurts": ["hurts"]
-};
-function aliasesFor(player) {
-  const key = player.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  return PLAYER_ALIASES[key] ?? [];
-}
 function normalize(text) {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -692,7 +831,7 @@ function priceRatioFor(marketplace, rng, condition) {
     const base2 = condition === "graded" ? 0.78 + rng() * 0.42 : 0.62 + rng() * 0.55;
     return base2;
   }
-  const base = condition === "graded" ? 0.22 + rng() * 0.62 : 0.16 + rng() * 0.55;
+  const base = condition === "graded" ? 0.5 + rng() * 0.45 : 0.44 + rng() * 0.46;
   return base;
 }
 function buildMockListings(seed = 99) {
@@ -720,9 +859,7 @@ function buildMockListings(seed = 99) {
         gradeText = key;
       }
       const gk = gradeKeyFor(isGraded ? "graded" : "raw", grading.grader, grading.grade, grading.sub?.toString());
-      const comp = COMPS[compKey(card2.id, gk)];
       const ratio = priceRatioFor(marketplace.id, rng, isGraded ? "graded" : "raw");
-      const ask = Math.max(4, Math.round(comp.median * ratio));
       const freeShipping = rng() < 0.18;
       const shipping = freeShipping ? 0 : Math.round(marketplace.typicalShipping * (0.8 + rng() * 0.5) * 100) / 100;
       const richness = richnessFor(marketplace.id, rng);
@@ -736,6 +873,8 @@ function buildMockListings(seed = 99) {
         hasBackPhoto: richness === 2 && rng() < 0.6
       };
       const match = identifyCard(scan);
+      const comp = COMPS[compKey(match.cardId, gk)] ?? COMPS[compKey(match.cardId, "Raw")];
+      const ask = Math.max(4, Math.round((comp?.median ?? 0) * ratio));
       const daysAgo = Math.floor(rng() * 21);
       const hoursAgo = Math.floor(rng() * 24);
       listings.push({
@@ -752,6 +891,7 @@ function buildMockListings(seed = 99) {
           cardNumber: match.identity.cardNumber,
           parallel: match.identity.parallel
         }),
+        linkKind: "search",
         seller: SELLERS[Math.floor(rng() * SELLERS.length)],
         sellerRating: Math.round((3.6 + rng() * 1.4) * 10) / 10,
         sellerSales: 3 + Math.floor(rng() * 220),
@@ -800,19 +940,12 @@ function scoreListing(listing) {
     profit,
     roiPct,
     breakEvenPrice,
-    score: Math.round(score * 100) / 100
+    score: Math.round(score * 100) / 100,
+    // The ROI is only as good as the comps behind it. Until real sold
+    // listings feed the comps, the numbers are reference estimates and the UI
+    // has to say so.
+    roiIsEstimate: comps.source !== "live"
   };
-}
-
-// src/lib/normalize.ts
-function normalizeText(value) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-function matchesTokens(haystack, query) {
-  const q = normalizeText(query);
-  if (!q) return true;
-  const hay = normalizeText(haystack);
-  return q.split(/\s+/).every((token) => hay.includes(token));
 }
 
 // src/lib/adapters/live/ebay.ts
@@ -1589,11 +1722,10 @@ async function scanAll(marketplaceIds, query = "") {
   }
   const local = localListings().filter((l) => ids.includes(l.marketplace));
   local.forEach((l) => liveMarketplaces.add(l.marketplace));
-  const demoListings = MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)).filter(
-    (l) => matchesTokens(
-      `${l.title} ${l.identity.player} ${l.identity.set} ${l.identity.cardNumber} ${l.identity.parallel}`,
-      query
-    )
+  const demoListings = filterByQuery(
+    MOCK_LISTINGS.filter((l) => ids.includes(l.marketplace)).filter((l) => !liveMarketplaces.has(l.marketplace)),
+    query,
+    (l) => buildHaystack(l)
   ).map((l) => matchListing({ ...l, live: false }));
   const all = [...listings, ...local, ...demoListings].map((l) => scoreListing(l));
   return {

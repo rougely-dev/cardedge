@@ -31,6 +31,11 @@ export default function OpportunityCard({
   const tierColor = TIER_COLOR[tier];
   const grade = listing.condition === 'graded' ? gradeLabel(listing) : undefined;
   const discount = Math.round((1 - listing.price / listing.expectedSale) * 100);
+  // The comps behind the ROI are reference estimates until a real sold-comps
+  // source is connected, so every derived number is labelled as one.
+  const estimate = listing.roiIsEstimate;
+  const estMark = estimate ? ' (EST.)' : '';
+  const searchLink = listing.linkKind === 'search';
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -54,6 +59,9 @@ export default function OpportunityCard({
               bg={listing.live ? colors.greenSoft : colors.surfaceAlt}
               compact
             />
+            {searchLink ? (
+              <Pill label="SEARCH LINK" color={colors.amber} bg="#3A2E12" compact />
+            ) : null}
           </View>
           <Text style={styles.title} numberOfLines={2}>
             {listing.identity.player} · {listing.identity.year} {listing.identity.set}
@@ -65,7 +73,9 @@ export default function OpportunityCard({
             <Text style={styles.price}>${listing.price.toLocaleString()}</Text>
             <Text style={styles.asking}>ASK</Text>
             <Text style={styles.arrow}>→</Text>
-            <Text style={styles.expected}>${listing.expectedSale.toLocaleString()} comp</Text>
+            <Text style={styles.expected}>
+              ${listing.expectedSale.toLocaleString()} {estimate ? 'est. comp' : 'comp'}
+            </Text>
           </View>
         </View>
         <Pressable
@@ -80,17 +90,17 @@ export default function OpportunityCard({
       <View style={[styles.roiBand, { borderColor: `${tierColor}55`, backgroundColor: `${tierColor}14` }]}>
         <View style={styles.roiLeft}>
           <Text style={[styles.roi, { color: tierColor }]}>+{listing.roiPct.toFixed(0)}%</Text>
-          <Text style={styles.roiLabel}>PROJECTED ROI</Text>
+          <Text style={styles.roiLabel}>PROJECTED ROI{estMark}</Text>
         </View>
         <View style={styles.roiMid}>
           <Text style={[styles.profit, { color: tierColor }]}>
             +${Math.round(listing.profit).toLocaleString()}
           </Text>
-          <Text style={styles.roiLabel}>PROFIT</Text>
+          <Text style={styles.roiLabel}>PROFIT{estMark}</Text>
         </View>
         <View style={styles.roiMid}>
           <Text style={styles.comps}>${Math.round(listing.comps.low).toLocaleString()}–${Math.round(listing.comps.high).toLocaleString()}</Text>
-          <Text style={styles.roiLabel}>{listing.comps.count} SOLD</Text>
+          <Text style={styles.roiLabel}>{estimate ? 'CATALOG ESTIMATE' : `${listing.comps.count} SOLD`}</Text>
         </View>
         <View style={styles.roiMid}>
           <Text style={styles.comps}>{discount > 0 ? `-${discount}%` : `+${-discount}%`}</Text>
@@ -99,7 +109,9 @@ export default function OpportunityCard({
         <Pressable
           style={styles.linkBtn}
           onPress={() => void openExternalUrl(listing.url)}
-          accessibilityLabel="Open listing on marketplace"
+          accessibilityLabel={
+            searchLink ? 'Search the marketplace for this card' : 'Open listing on marketplace'
+          }
           hitSlop={8}>
           <ExternalLink size={14} color={colors.bg} />
         </Pressable>

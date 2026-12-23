@@ -61,10 +61,24 @@ export function toRawListings(
       listedAt: new Date().toISOString(),
       watchers: 0,
       location: '',
+      linkKind: item.linkKind ?? linkKindOf(url),
     });
   });
 
   return out;
+}
+
+/**
+ * True when the URL points at one specific listing rather than at a search
+ * results page. Only an item link is a real link to the thing being bought.
+ */
+export function linkKindOf(url: string): 'item' | 'search' {
+  if (!url) return 'search';
+  if (/ebay\.com\/itm/i.test(url)) return 'item';
+  if (/\/(item|items|listing|listings|product|products|itm|pm|auction)\//i.test(url)) {
+    return 'item';
+  }
+  return 'search';
 }
 
 function hash(value: string): number {

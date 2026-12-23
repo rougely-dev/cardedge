@@ -6,6 +6,11 @@ export interface DeviceItem {
   price: number;
   url?: string;
   seller?: string;
+  /**
+   * 'item' when the URL points at the individual listing, 'search' when the
+   * marketplace only exposed the search page it was rendered on.
+   */
+  linkKind?: 'item' | 'search';
 }
 
 /** One marketplace searched from the device. */
@@ -13,6 +18,8 @@ export interface DeviceTarget {
   id: MarketplaceId;
   /** Search URL opened in the WebView. */
   url: string;
+  /** The card term this page was opened for. */
+  term?: string;
 }
 
 export interface DeviceTargetReport {
@@ -57,4 +64,9 @@ export interface DeviceRawListing {
   listedAt: string;
   watchers: number;
   location: string;
+  /**
+   * 'item' when the URL points at the individual listing, 'search' when the
+   * marketplace only exposed the search page it was rendered on.
+   */
+  linkKind: 'item' | 'search';
 }

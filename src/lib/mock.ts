@@ -188,8 +188,10 @@ function priceRatioFor(marketplace: MarketplaceId, rng: () => number, condition:
     const base = condition === 'graded' ? 0.78 + rng() * 0.42 : 0.62 + rng() * 0.55;
     return base;
   }
-  // Casual P2P platforms: casual sellers frequently price far below comps.
-  const base = condition === 'graded' ? 0.22 + rng() * 0.62 : 0.16 + rng() * 0.55;
+  // Casual P2P platforms: casual sellers frequently price below comps, but
+  // keep the spread believable so the sample feed does not advertise
+  // four-figure ROI on every listing.
+  const base = condition === 'graded' ? 0.5 + rng() * 0.45 : 0.44 + rng() * 0.46;
   return base;
 }
 
@@ -221,9 +223,7 @@ export function buildMockListings(seed = 99): Listing[] {
       }
 
       const gk = gradeKeyFor(isGraded ? 'graded' : 'raw', grading.grader, grading.grade, grading.sub?.toString());
-      const comp = COMPS[compKey(card.id, gk)];
       const ratio = priceRatioFor(marketplace.id, rng, isGraded ? 'graded' : 'raw');
-      const ask = Math.max(4, Math.round(comp.median * ratio));
       const freeShipping = rng() < 0.18;
       const shipping = freeShipping ? 0 : Math.round(marketplace.typicalShipping * (0.8 + rng() * 0.5) * 100) / 100;
 
@@ -240,6 +240,11 @@ export function buildMockListings(seed = 99): Listing[] {
       };
 
       const match = identifyCard(scan);
+
+      // Price against the same comps the scorer will use, so the sample feed
+      // shows a believable spread instead of invented four-figure ROI.
+      const comp = COMPS[compKey(match.cardId, gk)] ?? COMPS[compKey(match.cardId, 'Raw')];
+      const ask = Math.max(4, Math.round((comp?.median ?? 0) * ratio));
 
       const daysAgo = Math.floor(rng() * 21);
       const hoursAgo = Math.floor(rng() * 24);
@@ -258,6 +263,7 @@ export function buildMockListings(seed = 99): Listing[] {
           cardNumber: match.identity.cardNumber,
           parallel: match.identity.parallel,
         }),
+        linkKind: 'search',
         seller: SELLERS[Math.floor(rng() * SELLERS.length)],
         sellerRating: Math.round((3.6 + rng() * 1.4) * 10) / 10,
         sellerSales: 3 + Math.floor(rng() * 220),

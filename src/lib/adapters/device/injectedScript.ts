@@ -35,6 +35,17 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
     return undefined;
   }
 
+  // A link that points at one specific listing, as opposed to a search page.
+  var ITEM_PATH_RE = /\/(item|items|listing|listings|product|products|itm|pm|auction|p|dp)\//i;
+  var ITEM_HOST_RE = /(ebay\.com\/itm|mercari\.com\/item|depop\.com\/item|poshmark\.com\/listing|vinted\.com\/item|offerup\.com\/item|whatnot\.com\/item)/i;
+
+  function linkKind(url) {
+    if (!url) return 'search';
+    if (ITEM_HOST_RE.test(url)) return 'item';
+    if (ITEM_PATH_RE.test(url)) return 'item';
+    return 'search';
+  }
+
   function priceOf(value) {
     if (typeof value === 'number') return value;
     if (typeof value === 'string') {
@@ -50,6 +61,8 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
   // A placeholder price ("$1, make an offer") is not a real asking price.
   var MIN_PRICE = 2;
   var MAKE_OFFER_RE = /make\s+an?\s+offer|make\s+offer|name\s+your\s+(price|offer)|offers?\s+accepted|open\s+to\s+offers?|or\s+best\s+offer|price\s+on\s+request|contact\s+for\s+price|pm\s+for\s+price/i;
+  // Rows that already sold are not opportunities any more.
+  var SOLD_RE = /\b(sold|ended|previously sold|no longer available|listing ended|out of stock|this listing has ended)\b/i;
 
   function addItem(item) {
     if (!item || !item.title || item.title.length < 4) return;
@@ -57,11 +70,13 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
     if (!(price >= MIN_PRICE)) return;
     var text = String(item.title) + ' ' + String(item.description || '');
     if (MAKE_OFFER_RE.test(text)) return;
+    if (SOLD_RE.test(text)) return;
     var key = item.title + '|' + price;
     if (seen[key]) return;
     seen[key] = 1;
     item.price = price;
     item.title = String(item.title).slice(0, 200);
+    item.linkKind = linkKind(item.url);
     collected.push(item);
   }
 
@@ -229,7 +244,7 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
     for (var i = 0; i < anchors.length && items.length < 90; i++) {
       var anchor = anchors[i];
       var href = anchor.getAttribute('href') || '';
-      if (!/\/(item|items|listing|listings|product|products|pm|auction)\//.test(href)) continue;
+      if (!/\/(item|items|listing|listings|product|products|itm|pm|auction)\//.test(href)) continue;
       var card = cardFor(anchor);
       var text = (card.innerText || anchor.innerText || '').replace(/\s+/g, ' ').trim();
       var found = priceFromText(text);
@@ -237,6 +252,8 @@ export const INJECTED_SCAN_SCRIPT = String.raw`
       // Placeholder prices are not comparable asking prices.
       if (found.amount < MIN_PRICE) continue;
       if (MAKE_OFFER_RE.test(text)) continue;
+      // A listing that already sold is not an opportunity.
+      if (SOLD_RE.test(text)) continue;
 
       var seller = '';
       var sellerAnchor = card.querySelector('a[href*="/user/"]');
