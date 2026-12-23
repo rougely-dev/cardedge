@@ -86,10 +86,12 @@ async function main() {
   await copyMissing(join(NATIVE_DIR, 'assets'), join(DIST, 'assets'));
   await copyMissing(join(NATIVE_DIR, '_expo'), join(DIST, '_expo'));
 
-  // Expo Go asks for assets by their original (unhashed) source path, so we
-  // publish those files next to the hashed ones.
-  await rm(join(DIST, 'assets', 'node_modules'), { recursive: true, force: true });
-  await rm(join(DIST, 'assets', 'assets'), { recursive: true, force: true });
+  // The web build already published its own hashed asset files under
+  // `dist/assets/assets/images` and `dist/assets/node_modules`. Those must be
+  // kept: the web bundle requests exactly those names, and deleting them made
+  // every image 404 into the SPA fallback (which returns HTML, so the browser
+  // silently rendered nothing). The native assets are published next to them
+  // under their unhashed source names, which is what Expo Go resolves.
 
   // Icon / splash images are referenced from the app config (not the bundle),
   // so publish them at the paths Expo Go resolves them from.
