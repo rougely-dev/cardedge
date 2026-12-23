@@ -39,6 +39,13 @@ function requestAuthority(req) {
 
 /**
  * True when the request looks like Expo Go asking for a project manifest.
+ *
+ * Expo Go opens `exps://<host>` links in two steps: first a plain probe of
+ * the root URL (no `expo-platform` header, no `Accept`), then the real
+ * manifest request. If the probe is answered with the SPA HTML, Expo Go
+ * decides the host does not host a project and never asks again, so the app
+ * never appears in the Expo Go list. Every root request that does not ask
+ * for HTML therefore has to be answered with the manifest.
  */
 export function isExpoManifestRequest(req, url) {
   const header = req.headers['expo-platform'] ?? req.headers['exponent-platform'];
@@ -53,7 +60,15 @@ export function isExpoManifestRequest(req, url) {
   if (agent.includes('exponent') || agent.includes('expo/')) return true;
 
   const platform = url.searchParams.get('platform');
-  return Boolean(platform && ['ios', 'android', 'web'].includes(platform.toLowerCase()));
+  if (platform && ['ios', 'android', 'web'].includes(platform.toLowerCase())) return true;
+
+  // A browser asking for the dashboard is the only client that wants HTML.
+  const wantsHtml = accept.includes('text/html');
+  const isBrowserNavigation = String(req.headers['sec-fetch-mode'] ?? '').toLowerCase() === 'navigate';
+  if (wantsHtml || isBrowserNavigation) return false;
+
+  const path = url.pathname;
+  return path === '/' || path === '/manifest' || path === '/index.exp';
 }
 
 /**
@@ -77,7 +92,12 @@ export function buildExpoManifest(native, platform, origin, authority) {
       contentType: 'application/javascript',
       url: `${origin}/${target.bundle}`,
     },
-    assets: [],
+    assets: (target.assets ?? []).map((asset) => ({
+      path: asset.path,
+      url: `${origin}/${asset.path}`,
+      hash: asset.path,
+      type: asset.ext ?? '',
+    })),
     metadata: {},
     extra: {
       eas: {},
