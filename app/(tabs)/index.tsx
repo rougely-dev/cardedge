@@ -12,8 +12,8 @@ import {
 import { useRouter } from 'expo-router';
 import { Link2, Radar, SlidersHorizontal } from 'lucide-react-native';
 import OpportunityCard from '@/src/components/OpportunityCard';
+import SlabFrame from '@/src/components/SlabFrame';
 import SourceBadge from '@/src/components/SourceBadge';
-import { BrandBanner, BrandLogo } from '@/src/components/Brand';
 import { EmptyState } from '@/src/components/ui';
 import { MARKETPLACE_MAP } from '@/src/constants/marketplaces';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
@@ -101,132 +101,126 @@ export default function OpportunityFeed() {
   );
 
   return (
-    <View style={styles.container}>
+    <SlabFrame>
       <FlatList
+        style={styles.list}
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
         }
         ListHeaderComponent={
           <View>
-            <BrandBanner style={styles.banner} />
-
-            <View style={styles.header}>
-              <View style={styles.brandRow}>
-                <BrandLogo size={40} />
-                <View style={styles.flex}>
-                  <Text style={styles.brand}>Card Edge</Text>
-                  <Text style={styles.brandSub}>High-ROI sports card radar</Text>
-                </View>
-                <Pressable style={styles.scanBtn} onPress={runScan} disabled={scan.status === 'scanning'}>
-                  {scan.status === 'scanning' ? (
-                    <ActivityIndicator size="small" color={colors.bg} />
-                  ) : (
-                    <Radar size={18} color={colors.bg} />
-                  )}
-                </Pressable>
+            <View style={styles.topBar}>
+              <View style={styles.topBarText}>
+                <Text style={styles.topBarTitle}>Deals</Text>
+                <Text style={styles.topBarSub}>{filtered.length} opportunities ranked by ROI</Text>
               </View>
-
-              {scan.source ? (
-                <View style={styles.sourceRow}>
-                  <View
-                    style={[
-                      styles.sourceDot,
-                      {
-                        backgroundColor:
-                          scan.source === 'live'
-                            ? colors.green
-                            : scan.source === 'mixed'
-                              ? colors.amber
-                              : colors.textFaint,
-                      },
-                    ]}
-                  />
-                  <Text style={styles.sourceText}>{scanStatusLabel(scan)}</Text>
-                </View>
-              ) : null}
-
-              {scan.status === 'done' && scan.upstreamFetches > 0 ? (
-                <Text style={styles.fetchMeta}>
-                  {scan.upstreamFetches} marketplace request{scan.upstreamFetches === 1 ? '' : 's'} ·{' '}
-                  {scan.liveSources.length} live source{scan.liveSources.length === 1 ? '' : 's'}
-                </Text>
-              ) : null}
-
-              {scan.status === 'done' && scan.deviceSources.length > 0 ? (
-                <Text style={styles.fetchMeta}>
-                  Scanned on this phone: {scan.deviceSources.map(labelFor).join(', ')}
-                </Text>
-              ) : null}
-
-
-              {scan.status === 'scanning' ? (
-                <View style={styles.scanBanner}>
-                  <ActivityIndicator size="small" color={colors.accent} />
-                  <Text style={styles.scanText}>
-                    Scanning {scan.active ? MARKETPLACE_MAP[scan.active].name : 'marketplaces'}…{' '}
-                    {scan.scanned.length}/{enabled.length}
-                  </Text>
-                </View>
-              ) : null}
-
-              {topDeal ? (
-                <View style={styles.hero}>
-                  <Text style={styles.heroLabel}>BIGGEST OPPORTUNITY RIGHT NOW</Text>
-                  <Text style={styles.heroTitle} numberOfLines={1}>
-                    {topDeal.identity.player} {topDeal.identity.year} {topDeal.identity.set}
-                  </Text>
-                  <View style={styles.heroRow}>
-                    <Text style={styles.heroRoi}>+{topDeal.roiPct.toFixed(0)}% ROI</Text>
-                    <Text style={styles.heroProfit}>+${Math.round(topDeal.profit).toLocaleString()}</Text>
-                    <SourceBadge id={topDeal.marketplace} size="sm" />
-                  </View>
-                  <Text style={styles.heroMeta}>
-                    Ask ${topDeal.price.toLocaleString()} vs ${Math.round(topDeal.expectedSale).toLocaleString()}{' '}
-                    median comp · {topDeal.comps.count} recent sales
-                  </Text>
-                </View>
-              ) : null}
-
-              <View style={styles.statRow}>
-                <Stat label="DEALS" value={String(filtered.length)} />
-                <Stat label="SOURCES" value={String(stats.sources)} />
-                <Stat label="AVG ROI" value={`${stats.avgRoi.toFixed(0)}%`} accent />
-                <Stat label="POTENTIAL" value={`$${Math.round(stats.totalProfit).toLocaleString()}`} />
-              </View>
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                {SORT_OPTIONS.map((o) => (
-                  <Pressable
-                    key={o.id}
-                    onPress={() => setFilter('sort', o.id)}
-                    style={[styles.chip, filters.sort === o.id && styles.chipActive]}>
-                    <Text style={[styles.chipText, filters.sort === o.id && styles.chipTextActive]}>{o.label}</Text>
-                  </Pressable>
-                ))}
-                <Pressable
-                  style={[styles.chip, filters.minRoi > 0 && styles.chipActive]}
-                  onPress={() => setFilter('minRoi', filters.minRoi > 0 ? 0 : 50)}>
-                  <Text style={[styles.chipText, filters.minRoi > 0 && styles.chipTextActive]}>
-                    Min ROI {filters.minRoi > 0 ? `${filters.minRoi}%` : 'off'}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.chip, filters.onlyFreeShipping && styles.chipActive]}
-                  onPress={() => setFilter('onlyFreeShipping', !filters.onlyFreeShipping)}>
-                  <Text style={[styles.chipText, filters.onlyFreeShipping && styles.chipTextActive]}>
-                    Free shipping
-                  </Text>
-                </Pressable>
-                <Pressable style={styles.chip} onPress={() => router.push('/filters')}>
-                  <SlidersHorizontal size={13} color={colors.textMuted} />
-                  <Text style={styles.chipText}>Filters</Text>
-                </Pressable>
-              </ScrollView>
+              <Pressable style={styles.scanBtn} onPress={runScan} disabled={scan.status === 'scanning'}>
+                {scan.status === 'scanning' ? (
+                  <ActivityIndicator size="small" color={colors.bg} />
+                ) : (
+                  <Radar size={18} color={colors.bg} />
+                )}
+              </Pressable>
             </View>
+            {scan.source ? (
+              <View style={styles.sourceRow}>
+                <View
+                  style={[
+                    styles.sourceDot,
+                    {
+                      backgroundColor:
+                        scan.source === 'live'
+                          ? colors.green
+                          : scan.source === 'mixed'
+                            ? colors.amber
+                            : colors.textFaint,
+                    },
+                  ]}
+                />
+                <Text style={styles.sourceText}>{scanStatusLabel(scan)}</Text>
+              </View>
+            ) : null}
+
+            {scan.status === 'done' && scan.upstreamFetches > 0 ? (
+              <Text style={styles.fetchMeta}>
+                {scan.upstreamFetches} marketplace request{scan.upstreamFetches === 1 ? '' : 's'} ·{' '}
+                {scan.liveSources.length} live source{scan.liveSources.length === 1 ? '' : 's'}
+              </Text>
+            ) : null}
+
+            {scan.status === 'done' && scan.deviceSources.length > 0 ? (
+              <Text style={styles.fetchMeta}>
+                Scanned on this phone: {scan.deviceSources.map(labelFor).join(', ')}
+              </Text>
+            ) : null}
+
+            {scan.status === 'scanning' ? (
+              <View style={styles.scanBanner}>
+                <ActivityIndicator size="small" color={colors.accent} />
+                <Text style={styles.scanText}>
+                  Scanning {scan.active ? MARKETPLACE_MAP[scan.active].name : 'marketplaces'}…{' '}
+                  {scan.scanned.length}/{enabled.length}
+                </Text>
+              </View>
+            ) : null}
+
+            {topDeal ? (
+              <View style={styles.hero}>
+                <Text style={styles.heroLabel}>BIGGEST OPPORTUNITY RIGHT NOW</Text>
+                <Text style={styles.heroTitle} numberOfLines={1}>
+                  {topDeal.identity.player} {topDeal.identity.year} {topDeal.identity.set}
+                </Text>
+                <View style={styles.heroRow}>
+                  <Text style={styles.heroRoi}>+{topDeal.roiPct.toFixed(0)}% ROI</Text>
+                  <Text style={styles.heroProfit}>+${Math.round(topDeal.profit).toLocaleString()}</Text>
+                  <SourceBadge id={topDeal.marketplace} size="sm" />
+                </View>
+                <Text style={styles.heroMeta}>
+                  Ask ${topDeal.price.toLocaleString()} vs ${Math.round(topDeal.expectedSale).toLocaleString()}{' '}
+                  median comp · {topDeal.comps.count} recent sales
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.statRow}>
+              <Stat label="DEALS" value={String(filtered.length)} />
+              <Stat label="SOURCES" value={String(stats.sources)} />
+              <Stat label="AVG ROI" value={`${stats.avgRoi.toFixed(0)}%`} accent />
+              <Stat label="POTENTIAL" value={`$${Math.round(stats.totalProfit).toLocaleString()}`} />
+            </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+              {SORT_OPTIONS.map((o) => (
+                <Pressable
+                  key={o.id}
+                  onPress={() => setFilter('sort', o.id)}
+                  style={[styles.chip, filters.sort === o.id && styles.chipActive]}>
+                  <Text style={[styles.chipText, filters.sort === o.id && styles.chipTextActive]}>{o.label}</Text>
+                </Pressable>
+              ))}
+              <Pressable
+                style={[styles.chip, filters.minRoi > 0 && styles.chipActive]}
+                onPress={() => setFilter('minRoi', filters.minRoi > 0 ? 0 : 50)}>
+                <Text style={[styles.chipText, filters.minRoi > 0 && styles.chipTextActive]}>
+                  Min ROI {filters.minRoi > 0 ? `${filters.minRoi}%` : 'off'}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.chip, filters.onlyFreeShipping && styles.chipActive]}
+                onPress={() => setFilter('onlyFreeShipping', !filters.onlyFreeShipping)}>
+                <Text style={[styles.chipText, filters.onlyFreeShipping && styles.chipTextActive]}>
+                  Free shipping
+                </Text>
+              </Pressable>
+              <Pressable style={styles.chip} onPress={() => router.push('/filters')}>
+                <SlidersHorizontal size={13} color={colors.textMuted} />
+                <Text style={styles.chipText}>Filters</Text>
+              </Pressable>
+            </ScrollView>
           </View>
         }
         ListEmptyComponent={
@@ -239,7 +233,7 @@ export default function OpportunityFeed() {
           />
         }
       />
-    </View>
+    </SlabFrame>
   );
 }
 
@@ -269,22 +263,17 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  flex: { flex: 1 },
-  list: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  header: { marginBottom: spacing.md },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
-  banner: { marginBottom: spacing.lg },
-  brand: { ...typography.h1, color: colors.text, fontSize: 24 },
-  brandSub: { ...typography.small, color: colors.textMuted, marginTop: 1 },
-  scanBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.accent,
+  topBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.md,
+    paddingBottom: spacing.md,
   },
+  topBarText: { flex: 1 },
+  topBarTitle: { ...typography.h1, color: colors.text, fontSize: 22 },
+  topBarSub: { ...typography.small, color: colors.textFaint, fontSize: 11, marginTop: 1 },
+  list: { flex: 1 },
+  listContent: { padding: spacing.md, paddingBottom: spacing.xxl },
   sourceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -306,6 +295,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   scanText: { ...typography.small, color: colors.accent, flex: 1 },
+  scanBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   hero: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
