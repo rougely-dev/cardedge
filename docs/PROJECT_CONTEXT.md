@@ -112,6 +112,32 @@ return SPA HTML for that probe, so Expo Go silently dropped the project.
 `server/manifest.mjs` now treats non-browser root requests as manifest requests.
 Committed as `94d0b4b`.
 
+## Expo Go launch fix (Expo Go closed the app instantly)
+
+Symptom: tapping the project in Expo Go returned to the phone Home Screen. The server log
+showed the phone fetching `/` with `expo-platform: ios` and
+`accept: multipart/mixed,application/expo+json,application/json`, then stopping — no bundle
+request. So the manifest was fetched but never accepted.
+
+Three manifest problems were fixed in `server/manifest.mjs`:
+
+1. **`assets` entries were malformed.** Expo's parser (`ExpoUpdatesUpdate.swift`) reads
+   `key`, `url` and `fileExtension` from every asset entry and throws when one is missing.
+   The custom entries only had `path`/`hash`/`type`, so the whole manifest failed to parse.
+   The manifest now ships `assets: []`, exactly like Metro.
+2. **`packagerOpts.dev` was `false`.** `Manifest.isDevelopmentMode()` requires `dev: true`
+   (and a `developer` block) to treat the project as a dev-server project. With `dev: false`
+   Expo Go switches to the signed production-update path and rejects an unsigned manifest.
+   The flag is now `true`.
+3. **A hard-coded `expoGo.username` was sent.** Expo Go compares that username with the
+   account signed in on the phone; a mismatch aborts the launch. Metro never sends a
+   username, so the manifest no longer sends one either.
+
+The launch asset URL now points at Metro's canonical bundle endpoint with the same query
+parameters Expo Go uses:
+`/node_modules/expo-router/entry.bundle?platform=<ios|android>&dev=true&hot=false&lazy=true`.
+The server already serves the exported plain-JS bundle there.
+
 ## Build / verify / deploy
 
 ```bash

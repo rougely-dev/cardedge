@@ -90,14 +90,17 @@ export function buildExpoManifest(native, platform, origin, authority) {
     launchAsset: {
       key: 'bundle',
       contentType: 'application/javascript',
-      url: `${origin}/${target.bundle}`,
+      // Metro points at the canonical bundle endpoint with the same query
+      // parameters Expo Go sends. Serving the bundle under this exact URL
+      // keeps Expo Go on the same code path it uses for a Metro dev server.
+      url: `${origin}/node_modules/expo-router/entry.bundle?platform=${platform}&dev=true&hot=false&lazy=true`,
     },
-    assets: (target.assets ?? []).map((asset) => ({
-      path: asset.path,
-      url: `${origin}/${asset.path}`,
-      hash: asset.path,
-      type: asset.ext ?? '',
-    })),
+    // Expo's manifest parser reads `key`, `url` and `fileExtension` from every
+    // asset entry. The previous custom records only had `path`/`hash`/`type`,
+    // which made the whole manifest fail to parse - Expo Go then closed the
+    // experience and dropped the user back to the Home Screen. Metro ships an
+    // empty list, so we do the same.
+    assets: [],
     metadata: {},
     extra: {
       eas: {},
@@ -115,17 +118,20 @@ export function buildExpoManifest(native, platform, origin, authority) {
       },
       expoGo: {
         debuggerHost: authority,
-        // Expo Go refuses to open a dev-server manifest when this is missing or
-        // does not match the account it is signed in to.
-        username: native.expoGoUsername ?? process.env.EXPO_GO_USERNAME ?? 'stjerome',
+        // No `username` here: Metro never sends one, and Expo Go compares the
+        // manifest username against the account signed in on the phone. A
+        // mismatch makes Expo Go reject the project and bounce straight back
+        // to the Home Screen.
         developer: {
           tool: 'expo-cli',
           projectRoot,
         },
         packagerOpts: {
-          // The bundle we serve is an exported (production) build, so Expo Go
-          // must not treat it as a live development session.
-          dev: false,
+          // `dev: true` marks this as a development-server project, which is
+          // exactly how Expo Go treats a Metro manifest. With `dev: false`
+          // Expo Go switches to the signed production-update path, where an
+          // unsigned manifest is rejected.
+          dev: true,
         },
         mainModuleName: native.mainModuleName ?? 'node_modules/expo-router/entry',
       },
