@@ -1583,12 +1583,19 @@ async function syncKeysToRender(keys) {
   });
   if (!listRes.ok) throw new Error(`Render env list failed (${listRes.status})`);
   const existing = await listRes.json();
-  const existingMap = new Map(existing.map((v) => [v.key, v.value ?? ""]));
-  const payload = Object.entries(keys).map(([key, value]) => {
-    const current = existingMap.get(key);
-    if (current === value) return { key, value };
-    return { key, value, ...current === void 0 ? {} : {} };
-  });
+  const merged = /* @__PURE__ */ new Map();
+  for (const entry of existing) {
+    if (!entry?.key) continue;
+    if (typeof entry.value !== "string") {
+      throw new Error(`Render did not return the value for ${entry.key} \u2014 sync skipped`);
+    }
+    merged.set(entry.key, entry.value);
+  }
+  for (const [key, value] of Object.entries(keys)) {
+    if (!value) continue;
+    merged.set(key, value);
+  }
+  const payload = Array.from(merged, ([key, value]) => ({ key, value }));
   const putRes = await fetch(`${RENDER_API}/services/${config.serviceId}/env-vars`, {
     method: "PUT",
     headers: {
@@ -1601,7 +1608,7 @@ async function syncKeysToRender(keys) {
   if (!putRes.ok) {
     throw new Error(`Render env update failed (${putRes.status}): ${await putRes.text()}`);
   }
-  return payload.map((p) => p.key);
+  return Object.keys(keys);
 }
 
 // src/server/ingest.ts

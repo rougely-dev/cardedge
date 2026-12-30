@@ -119,7 +119,11 @@ export default function ConnectorsScreen() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Save failed');
-      setMessage('Saved. The server will use these on the next scan.');
+      setMessage(
+        data.synced?.length
+          ? 'Saved and mirrored into the server environment — these survive a redeploy.'
+          : 'Saved. The server will use these on the next scan. They are lost on the next redeploy unless the server also has RENDER_API_KEY set.',
+      );
       setValues({});
       await load();
     } catch (error) {
@@ -129,7 +133,8 @@ export default function ConnectorsScreen() {
     }
   };
 
-  const test = async (marketplace: 'ebay' | 'etsy') => {    setTesting(marketplace);
+  const test = async (marketplace: 'ebay' | 'etsy') => {
+    setTesting(marketplace);
     setTestResults((r) => {
       const next = { ...r };
       delete next[marketplace];

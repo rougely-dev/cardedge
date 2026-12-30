@@ -40,6 +40,10 @@ services:
       # disk) plan. Leave blank and keys are lost on redeploy.
       - key: RENDER_API_KEY
         sync: false
+      # The Render service id the sync writes to (Card Edge → Settings →
+      # General → Service ID).
+      - key: RENDER_SERVICE_ID
+        sync: false
       # Shared secret for the local scanner (scripts/local-scanner.mjs) so it
       # can push live listings fetched from your home connection.
       - key: INGEST_TOKEN
