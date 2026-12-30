@@ -170,6 +170,38 @@ the matcher scores realistic eBay titles (Wembanyama Prizm → 0.82, Messi Prizm
 → 0.95, unrelated listings fall below the 0.45 accept threshold and are
 dropped).
 
+### Keeping the keys across redeploys
+
+Render's free tier has an **ephemeral disk**, so the credential file the server
+writes at runtime is wiped on every deploy. Three layers address this:
+
+1. `scripts/sync-render-env.mjs` (run by the deploy workflow) copies the
+   connector secrets from the GitHub Actions secrets into the service's Render
+   env vars, which do survive. It needs `RENDER_API_KEY` and `RENDER_SERVICE_ID`
+   as GitHub secrets.
+2. The server's own `syncKeysToRender()` does the same thing at runtime when
+   `RENDER_API_KEY` is set on the service.
+3. Fallback: set `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` directly in the
+   Render dashboard.
+
+**Important:** Render's `PUT /env-vars` endpoint *replaces* the whole set of
+env vars, it does not merge. Both sync paths therefore read the existing
+variables first and merge them into the payload — otherwise saving one key
+would delete `NODE_VERSION`, `INGEST_TOKEN` and every other variable. Both
+paths also refuse to run if the API does not return an existing variable's
+value, because a secret that cannot be read back cannot be restored.
+
+### Endpoint hardening
+
+- `POST /api/connectors` and `POST /api/connectors/test` require
+  `Authorization: Bearer <CONNECTOR_TOKEN>` when that variable is set.
+- `POST /api/ingest` is **refused in production** unless `INGEST_TOKEN` is
+  configured, and always requires the bearer token when it is. Previously the
+  endpoint was open, so anyone could push invented listings into the live feed.
+- Pushed listings are now validated: the marketplace has to be a known one, the
+  URL has to parse, and the title has to match a catalog card with a
+  confidence of at least 0.45. Anything else is rejected.
+
 ## Build / verify / deploy
 
 ```bash
