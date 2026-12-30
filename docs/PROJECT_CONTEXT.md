@@ -140,6 +140,36 @@ parameters Expo Go uses:
 `/node_modules/expo-router/entry.bundle?platform=<ios|android>&dev=true&hot=false&lazy=true`.
 The server already serves the exported plain-JS bundle there.
 
+## Live eBay connector
+
+`src/lib/adapters/live/ebay.ts` uses the official eBay Browse API
+(`https://api.ebay.com/buy/browse/v1/item_summary/search`) with the client
+credentials flow. It needs `EBAY_CLIENT_ID` (the App ID) and
+`EBAY_CLIENT_SECRET` (the Cert ID) — both free from developer.ebay.com.
+
+Added alongside it:
+
+- **`POST /api/connectors/test`** — exchanges the credentials for a token and
+  runs one Browse query, so the user learns immediately whether the keys work.
+  Body: `{ marketplace: 'ebay' }`. Credentials can also be passed in
+  `body.credentials` to test a pair without saving it.
+- **A "Test connection" button** on the Live data connectors screen
+  (`app/connectors.tsx`) for eBay and Etsy.
+- **Secret masking** (`maskedKeys()` in `src/server/credentials.ts`) — the
+  connectors API returns only key names and masked values (`••••••••e990`). It
+  previously echoed the stored secret back to the client.
+- **`CONNECTOR_TOKEN`** — when set on the server, credential writes require
+  `Authorization: Bearer <token>`. The app has an "Admin token" field for it.
+
+The Browse API defaults to `EBAY_US`, but the request now sends
+`x-ebay-c-marketplace-id` explicitly so accounts with a different default
+marketplace do not fail.
+
+Verified locally: `401` with a placeholder secret, `200` with a valid one, and
+the matcher scores realistic eBay titles (Wembanyama Prizm → 0.82, Messi Prizm
+→ 0.95, unrelated listings fall below the 0.45 accept threshold and are
+dropped).
+
 ## Build / verify / deploy
 
 ```bash
