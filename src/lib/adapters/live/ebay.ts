@@ -75,7 +75,7 @@ export async function testEbayConnection(creds: EbayCredentials): Promise<EbayCo
       ok: false,
       message:
         res.status === 403
-          ? `eBay signed in but denied the search (403). The keyset may need the Browse API enabled: ${body.slice(0, 120)}`
+          ? `eBay signed in but denied the search (403). A Production keyset stays disabled until you opt in to the marketplace closure notifications on developer.ebay.com, and the Browse API must be enabled for the app. ${body.slice(0, 120)}`
           : `eBay search failed (${res.status}): ${body.slice(0, 120)}`,
       sampleCount: 0,
     };
