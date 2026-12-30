@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Check, ChevronLeft, CircleAlert, KeyRound, Loader } from 'lucide-react-native';
+import { Check, ChevronLeft, CircleAlert, KeyRound, Loader, Zap } from 'lucide-react-native';
 import { apiUrl } from '@/src/lib/apiOrigin';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 
@@ -11,6 +11,12 @@ interface ConnectorState {
   proxy: boolean;
   localScanner?: boolean;
   localListings?: number;
+}
+
+interface TestResult {
+  ok: boolean;
+  message: string;
+  sampleCount: number;
 }
 
 const STATUS_LABELS: Record<'ebay' | 'etsy' | 'proxy', string> = {
@@ -72,7 +78,10 @@ export default function ConnectorsScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [token, setToken] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [testing, setTesting] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, TestResult>>({});
 
   const load = useCallback(async () => {
     try {
@@ -93,13 +102,19 @@ export default function ConnectorsScreen() {
 
   const anyValue = Object.values(values).some((v) => v.trim().length > 0);
 
+  const authHeaders = useCallback((): Record<string, string> => {
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (token.trim()) headers.authorization = `Bearer ${token.trim()}`;
+    return headers;
+  }, [token]);
+
   const save = async () => {
     setSaving(true);
     setMessage(null);
     try {
       const res = await fetch(apiUrl('/api/connectors'), {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(values),
       });
       const data = await res.json();
@@ -111,6 +126,35 @@ export default function ConnectorsScreen() {
       setMessage(error instanceof Error ? error.message : 'Save failed');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const test = async (marketplace: 'ebay' | 'etsy') => {    setTesting(marketplace);
+    setTestResults((r) => {
+      const next = { ...r };
+      delete next[marketplace];
+      return next;
+    });
+    try {
+      const res = await fetch(apiUrl('/api/connectors/test'), {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ marketplace }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Test failed');
+      setTestResults((r) => ({ ...r, [marketplace]: data }));
+    } catch (error) {
+      setTestResults((r) => ({
+        ...r,
+        [marketplace]: {
+          ok: false,
+          message: error instanceof Error ? error.message : 'Test failed',
+          sampleCount: 0,
+        },
+      }));
+    } finally {
+      setTesting(null);
     }
   };
 
@@ -152,6 +196,34 @@ export default function ConnectorsScreen() {
               </Text>
             </View>
           ))}
+          {(['ebay', 'etsy'] as const).map((key) => {
+            const result = testResults[key];
+            return (
+              <View key={key} style={styles.testBlock}>
+                <View style={styles.testRow}>
+                  <Pressable
+                    style={styles.testBtn}
+                    onPress={() => test(key)}
+                    disabled={testing === key}>
+                    {testing === key ? (
+                      <Loader size={13} color={colors.accent} />
+                    ) : (
+                      <Zap size={13} color={colors.accent} />
+                    )}
+                    <Text style={styles.testBtnText}>
+                      {testing === key ? 'Testing…' : `Test ${key === 'ebay' ? 'eBay' : 'Etsy'} connection`}
+                    </Text>
+                  </Pressable>
+                </View>
+                {result ? (
+                  <Text style={[styles.testResult, { color: result.ok ? colors.green : colors.amber }]}>
+                    {result.message}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+
           <View style={styles.statusRow}>
             <View
               style={[
@@ -207,6 +279,27 @@ export default function ConnectorsScreen() {
       </View>
 
 <View style={styles.form}>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>Admin token</Text>
+            <Text style={styles.fieldEnv}>CONNECTOR_TOKEN</Text>
+            <Text style={styles.fieldHint}>
+              Only needed if you set CONNECTOR_TOKEN on the server. Leave blank otherwise.
+            </Text>
+            <View style={styles.inputWrap}>
+              <KeyRound size={14} color={colors.textFaint} />
+              <TextInput
+                value={token}
+                onChangeText={setToken}
+                placeholder="Connector token"
+                placeholderTextColor={colors.textFaint}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={styles.input}
+              />
+            </View>
+          </View>
+
           {FIELDS.map((field) => (
             <View key={field.envName} style={styles.field}>
               <Text style={styles.fieldLabel}>{field.label}</Text>
@@ -286,6 +379,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  testBlock: { gap: 6, marginTop: 4 },
+  testRow: { flexDirection: 'row', gap: spacing.sm },
+  testBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    borderRadius: radius.pill,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+  },
+  testBtnText: { ...typography.tiny, color: colors.accent, fontWeight: '700' },
+  testResult: { ...typography.tiny, lineHeight: 15 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   statusLabel: { ...typography.body, color: colors.text, flex: 1 },
   statusValue: { ...typography.tiny, fontWeight: '800' },

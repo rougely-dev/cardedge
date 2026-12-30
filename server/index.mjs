@@ -96,10 +96,20 @@ async function readBody(req, limit = MAX_BODY_BYTES) {
  * Serves the exported Expo web build with SPA fallback, plus a small JSON API
  * that a live deployment can swap over to real marketplace connectors.
  */
-async function handleApi(req, res, url) {
-  const { scanAll, marketplaceCatalogue, connectorStatus, saveConnectorKeys, ingest } = await import(
-    './api/index.mjs'
-  );
+/**
+ * Credential writes are privileged. When CONNECTOR_TOKEN is configured on the
+ * server, the caller has to present it as a bearer token; when it is not
+ * configured the endpoint stays open (single-user deployment).
+ */
+function connectorAuthorized(req) {
+  const expected = process.env.CONNECTOR_TOKEN?.trim();
+  if (!expected) return true;
+  const provided = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim();
+  return provided === expected;
+}
+
+async function handleApi(req, res, url) {  const { scanAll, marketplaceCatalogue, connectorStatus, saveConnectorKeys, maskedKeys, testConnector, ingest } =
+    await import('./api/index.mjs');
   const MARKETPLACES = marketplaceCatalogue();
 
   if (url.pathname === '/api/health') {
@@ -138,6 +148,11 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/connectors') {
     if (req.method === 'POST') {
+      // Writing credentials is privileged on a publicly reachable endpoint.
+      if (!connectorAuthorized(req)) {
+        sendJson(res, 401, { error: 'Connector token required' });
+        return true;
+      }
       const raw = await readBody(req);
       let body = {};
       try {
@@ -147,10 +162,45 @@ async function handleApi(req, res, url) {
         return true;
       }
       const saved = await saveConnectorKeys(body);
-      sendJson(res, 200, { connectors: connectorStatus(), saved: Object.keys(saved.saved ?? {}) });
+      // Only the key names and masked values are echoed back - never the secret.
+      sendJson(res, 200, {
+        connectors: connectorStatus(),
+        saved: saved.saved,
+        masked: saved.masked,
+      });
       return true;
     }
-    sendJson(res, 200, { connectors: connectorStatus() });
+    sendJson(res, 200, { connectors: connectorStatus(), masked: maskedKeys() });
+    return true;
+  }
+
+  if (url.pathname === '/api/connectors/test') {
+    if (req.method === 'POST') {
+      if (!connectorAuthorized(req)) {
+        sendJson(res, 401, { error: 'Connector token required' });
+        return true;
+      }
+      const raw = await readBody(req);
+      let body = {};
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        sendJson(res, 400, { error: 'Invalid JSON body' });
+        return true;
+      }
+      const marketplace = String(body.marketplace ?? 'ebay').toLowerCase();
+      // Credentials in the body are tested but never stored here.
+      const result = await testConnector(marketplace, body.credentials ?? {});
+      sendJson(res, 200, { ...result, connectors: connectorStatus() });
+      return true;
+    }
+    const marketplace = (url.searchParams.get('marketplace') ?? 'ebay').toLowerCase();
+    if (!connectorAuthorized(req)) {
+      sendJson(res, 401, { error: 'Connector token required' });
+      return true;
+    }
+    const result = await testConnector(marketplace);
+    sendJson(res, 200, { ...result, connectors: connectorStatus() });
     return true;
   }
 

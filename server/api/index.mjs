@@ -952,11 +952,67 @@ function scoreListing(listing) {
 var TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token";
 var BROWSE_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search";
 var SCOPE = "https://api.ebay.com/oauth/api_scope";
+var MARKETPLACE_ID = "EBAY_US";
 function ebayCredentialsFromEnv(env) {
   const clientId = env.EBAY_CLIENT_ID?.trim();
   const clientSecret = env.EBAY_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) return null;
   return { clientId, clientSecret };
+}
+async function testEbayConnection(creds) {
+  let token;
+  try {
+    token = await accessToken(creds);
+  } catch (error) {
+    const status = error instanceof Error && /\((\d+)\)/.test(error.message) ? /\((\d+)\)/.exec(error.message)?.[1] : void 0;
+    if (status === "401") {
+      return {
+        ok: false,
+        message: "eBay rejected these credentials (401). Check the App ID and Cert ID.",
+        sampleCount: 0
+      };
+    }
+    return {
+      ok: false,
+      message: `Could not reach eBay to sign in: ${error instanceof Error ? error.message : "unknown error"}`,
+      sampleCount: 0
+    };
+  }
+  try {
+    const params = new URLSearchParams({
+      q: "sports trading card",
+      limit: "5",
+      filter: "buyingOptions:{FIXED_PRICE}"
+    });
+    const res = await fetch(`${BROWSE_URL}?${params.toString()}`, {
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        "x-ebay-c-marketplace-id": MARKETPLACE_ID
+      }
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      return {
+        ok: false,
+        message: res.status === 403 ? `eBay signed in but denied the search (403). The keyset may need the Browse API enabled: ${body.slice(0, 120)}` : `eBay search failed (${res.status}): ${body.slice(0, 120)}`,
+        sampleCount: 0
+      };
+    }
+    const data = await res.json();
+    const count = data.itemSummaries?.length ?? 0;
+    return {
+      ok: true,
+      message: `eBay connected. The Browse API returned ${count} live listing${count === 1 ? "" : "s"}.`,
+      sampleCount: count
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: `eBay search failed: ${error instanceof Error ? error.message : "unknown error"}`,
+      sampleCount: 0
+    };
+  }
 }
 var tokenCache = null;
 async function accessToken(creds) {
@@ -1011,7 +1067,11 @@ async function searchEbay(creds, query, options = {}) {
   params.set("filter", filters.join(","));
   params.set("fieldgroups", "ITEM_DETAILS");
   const res = await fetch(`${BROWSE_URL}?${params.toString()}`, {
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+      "x-ebay-c-marketplace-id": MARKETPLACE_ID
+    }
   });
   if (!res.ok) throw new Error(`eBay browse failed (${res.status})`);
   const data = await res.json();
@@ -1443,6 +1503,7 @@ var ALLOWED = /* @__PURE__ */ new Set([
   "NOVADA_API_KEY",
   "NOVADA_PROXY_URL"
 ]);
+var ALLOWED_KEYS = Array.from(ALLOWED);
 var FILE = process.env.CREDENTIALS_FILE ?? join(process.cwd(), ".cardedge-credentials.json");
 function read() {
   try {
@@ -1477,6 +1538,22 @@ function resolveKey(key) {
   if (stored?.trim()) return stored.trim();
   const fromEnv = process.env[key]?.trim();
   return fromEnv?.length ? fromEnv : void 0;
+}
+var SECRET_KEYS = [
+  "EBAY_CLIENT_SECRET",
+  "ETSY_API_KEY",
+  "SCRAPINGBEE_API_KEY",
+  "NOVADA_API_KEY",
+  "NOVADA_PROXY_URL"
+];
+function maskedKeys() {
+  const out = {};
+  for (const key of ALLOWED_KEYS) {
+    const value = resolveKey(key);
+    if (!value) continue;
+    out[key] = SECRET_KEYS.includes(key) ? `\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022${value.slice(-4)}` : value.length > 12 ? `${value.slice(0, 8)}\u2026${value.slice(-4)}` : value;
+  }
+  return out;
 }
 
 // src/server/renderSync.ts
@@ -1657,16 +1734,23 @@ function spreadAcrossSets(limit) {
   }
   return terms;
 }
+function ebayCredentials() {
+  const clientId = resolveKey("EBAY_CLIENT_ID");
+  const clientSecret = resolveKey("EBAY_CLIENT_SECRET");
+  if (clientId && clientSecret) return { clientId, clientSecret };
+  return ebayCredentialsFromEnv(process.env);
+}
+function etsyCredentials() {
+  const apiKey = resolveKey("ETSY_API_KEY");
+  if (apiKey) return { apiKey };
+  return etsyCredentialsFromEnv(process.env);
+}
 async function scanAll(marketplaceIds, query = "") {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id)) : [...allowed];
   const started = Date.now();
-  const env = process.env;
-  const ebayId = resolveKey("EBAY_CLIENT_ID");
-  const ebaySecret = resolveKey("EBAY_CLIENT_SECRET");
-  const ebayCreds = ebayId && ebaySecret ? { clientId: ebayId, clientSecret: ebaySecret } : ebayCredentialsFromEnv(env);
-  const etsyKey = resolveKey("ETSY_API_KEY");
-  const etsyCreds = etsyKey ? { apiKey: etsyKey } : etsyCredentialsFromEnv(env);
+  const ebayCreds = ebayCredentials();
+  const etsyCreds = etsyCredentials();
   const proxy = proxyConfig();
   const listings = [];
   const liveMarketplaces = /* @__PURE__ */ new Set();
@@ -1751,6 +1835,36 @@ function connectorStatus() {
     localListings: local.length
   };
 }
+async function testConnector(marketplace, override) {
+  if (marketplace === "ebay") {
+    const creds = override?.EBAY_CLIENT_ID && override?.EBAY_CLIENT_SECRET ? { clientId: override.EBAY_CLIENT_ID.trim(), clientSecret: override.EBAY_CLIENT_SECRET.trim() } : ebayCredentials();
+    if (!creds) {
+      return { ok: false, message: "No eBay credentials saved yet.", sampleCount: 0 };
+    }
+    return testEbayConnection(creds);
+  }
+  if (marketplace === "etsy") {
+    const creds = override?.ETSY_API_KEY ? { apiKey: override.ETSY_API_KEY.trim() } : etsyCredentials();
+    if (!creds) {
+      return { ok: false, message: "No Etsy API key saved yet.", sampleCount: 0 };
+    }
+    try {
+      const listings = await searchEtsy(creds, "sports trading card", { limit: 5 });
+      return {
+        ok: true,
+        message: `Etsy connected. The API returned ${listings.length} live listing${listings.length === 1 ? "" : "s"}.`,
+        sampleCount: listings.length
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `Etsy search failed: ${error instanceof Error ? error.message : "unknown error"}`,
+        sampleCount: 0
+      };
+    }
+  }
+  return { ok: false, message: `Unknown connector: ${marketplace}`, sampleCount: 0 };
+}
 async function saveConnectorKeys(input) {
   const saved = saveKeys(input);
   let synced = [];
@@ -1758,7 +1872,7 @@ async function saveConnectorKeys(input) {
     synced = await syncKeysToRender(saved);
   } catch {
   }
-  return { saved, synced };
+  return { saved: Object.keys(saved), synced, masked: maskedKeys() };
 }
 function proxyConfig() {
   const novadaKey = resolveKey("NOVADA_API_KEY");
@@ -1799,9 +1913,13 @@ export {
   catalogSize,
   compCatalogue,
   connectorStatus,
+  ebayCredentials,
+  etsyCredentials,
   ingest,
   marketplaceCatalogue,
+  maskedKeys,
   proxyConfig,
   saveConnectorKeys,
-  scanAll
+  scanAll,
+  testConnector
 };

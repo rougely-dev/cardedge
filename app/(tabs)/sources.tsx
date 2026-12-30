@@ -145,11 +145,15 @@ export default function SourcesScreen() {
                 2. Create a free Etsy developer key at developers.etsy.com for an extra live source.
               </Text>
               <Text style={styles.guideStep}>
-                3. In Render: cardedge → Environment → add EBAY_CLIENT_ID, EBAY_CLIENT_SECRET (and ETSY_API_KEY),
-                then Save &amp; Redeploy. No code change needed.
+                3. Paste the keys into the Live data connectors screen and press Save and activate — no redeploy
+                needed. Use Test connection to confirm eBay accepts them before you scan.
               </Text>
               <Text style={styles.guideStep}>
-                4. Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot and Facebook Groups block cloud servers
+                4. For a permanent copy: in Render, cardedge → Environment → add EBAY_CLIENT_ID,
+                EBAY_CLIENT_SECRET (and ETSY_API_KEY), then Save &amp; Redeploy. No code change needed.
+              </Text>
+              <Text style={styles.guideStep}>
+                5. Mercari, Depop, Poshmark, Vinted, OfferUp, Whatnot and Facebook Groups block cloud servers
                 outright. On a phone they work fine — Card Edge scans them from this device for free. To pull
                 real listings from the hosted server instead, add a residential proxy key to Render — either
                 SCRAPINGBEE_API_KEY, or NOVADA_API_KEY together with NOVADA_PROXY_URL.

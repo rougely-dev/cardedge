@@ -5,12 +5,19 @@ import { identifyCard } from '@/src/lib/ai';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { scoreListing } from '@/src/lib/roi';
 import { buildHaystack, filterByQuery } from '@/src/lib/queryMatch';
-import { ebayCredentialsFromEnv, searchEbay } from '@/src/lib/adapters/live/ebay';
-import { etsyCredentialsFromEnv, searchEtsy } from '@/src/lib/adapters/live/etsy';
+import {
+  ebayCredentialsFromEnv,
+  EbayCredentials,
+  searchEbay,
+  testEbayConnection,
+} from '@/src/lib/adapters/live/ebay';
+import { EtsyCredentials, etsyCredentialsFromEnv, searchEtsy } from '@/src/lib/adapters/live/etsy';
 import { ProxyConfig } from '@/src/lib/adapters/live/http';
 import { scrapeTarget } from '@/src/lib/adapters/live/scrape';
 import { targetFor } from '@/src/lib/adapters/live/targets';
-import { resolveKey, saveKeys } from '@/src/server/credentials';
+import { resolveKey, saveKeys, maskedKeys } from '@/src/server/credentials';
+
+export { maskedKeys };
 import { syncKeysToRender } from '@/src/server/renderSync';
 import { localListings, ingest } from '@/src/server/ingest';
 import { RawListing } from '@/src/lib/adapters/types';
@@ -111,22 +118,30 @@ function spreadAcrossSets(limit: number): string[] {
   return terms;
 }
 
+/** eBay credentials from the runtime store first, then the environment. */
+export function ebayCredentials(): EbayCredentials | null {
+  const clientId = resolveKey('EBAY_CLIENT_ID');
+  const clientSecret = resolveKey('EBAY_CLIENT_SECRET');
+  if (clientId && clientSecret) return { clientId, clientSecret };
+  return ebayCredentialsFromEnv(process.env as Record<string, string | undefined>);
+}
+
+/** Etsy credentials from the runtime store first, then the environment. */
+export function etsyCredentials(): EtsyCredentials | null {
+  const apiKey = resolveKey('ETSY_API_KEY');
+  if (apiKey) return { apiKey };
+  return etsyCredentialsFromEnv(process.env as Record<string, string | undefined>);
+}
+
 export async function scanAll(marketplaceIds: string[], query = '') {
   const allowed = new Set(MARKETPLACES.map((m) => m.id));
   const ids = marketplaceIds.length ? marketplaceIds.filter((id) => allowed.has(id as never)) : [...allowed];
 
   const started = Date.now();
-  const env = process.env as Record<string, string | undefined>;
 
-  const ebayId = resolveKey('EBAY_CLIENT_ID');
-  const ebaySecret = resolveKey('EBAY_CLIENT_SECRET');
-  const ebayCreds =
-    ebayId && ebaySecret
-      ? { clientId: ebayId, clientSecret: ebaySecret }
-      : ebayCredentialsFromEnv(env);
+  const ebayCreds = ebayCredentials();
 
-  const etsyKey = resolveKey('ETSY_API_KEY');
-  const etsyCreds = etsyKey ? { apiKey: etsyKey } : etsyCredentialsFromEnv(env);
+  const etsyCreds = etsyCredentials();
 
   const proxy = proxyConfig();
 
@@ -250,7 +265,54 @@ export function connectorStatus() {
 
 export { ingest };
 
-/** Saves connector keys to the runtime credential store and mirrors them to Render env vars when possible. */
+/**
+ * Runs a live credential check against the connector that has credentials
+ * configured, so the app can tell the user whether a key actually works
+ * instead of only showing an empty feed.
+ */
+export async function testConnector(marketplace: string, override?: Record<string, string | undefined>) {
+  if (marketplace === 'ebay') {
+    const creds =
+      override?.EBAY_CLIENT_ID && override?.EBAY_CLIENT_SECRET
+        ? { clientId: override.EBAY_CLIENT_ID.trim(), clientSecret: override.EBAY_CLIENT_SECRET.trim() }
+        : ebayCredentials();
+    if (!creds) {
+      return { ok: false, message: 'No eBay credentials saved yet.', sampleCount: 0 };
+    }
+    return testEbayConnection(creds);
+  }
+  if (marketplace === 'etsy') {
+    const creds = override?.ETSY_API_KEY
+      ? { apiKey: override.ETSY_API_KEY.trim() }
+      : etsyCredentials();
+    if (!creds) {
+      return { ok: false, message: 'No Etsy API key saved yet.', sampleCount: 0 };
+    }
+    try {
+      const listings = await searchEtsy(creds, 'sports trading card', { limit: 5 });
+      return {
+        ok: true,
+        message: `Etsy connected. The API returned ${listings.length} live listing${
+          listings.length === 1 ? '' : 's'
+        }.`,
+        sampleCount: listings.length,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `Etsy search failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+        sampleCount: 0,
+      };
+    }
+  }
+  return { ok: false, message: `Unknown connector: ${marketplace}`, sampleCount: 0 };
+}
+
+/**
+ * Saves connector keys to the runtime credential store and mirrors them to
+ * Render env vars when possible. The returned `saved` map only lists the key
+ * names, never the values, so a secret can never travel back to a client.
+ */
 export async function saveConnectorKeys(input: Record<string, string | undefined>) {
   const saved = saveKeys(input);
   let synced: string[] = [];
@@ -259,7 +321,7 @@ export async function saveConnectorKeys(input: Record<string, string | undefined
   } catch {
     // Render sync is best-effort; the runtime file still works for this instance.
   }
-  return { saved, synced };
+  return { saved: Object.keys(saved), synced, masked: maskedKeys() };
 }
 
 /** Proxy settings from the runtime credential store, falling back to env vars. */

@@ -28,6 +28,8 @@ const ALLOWED = new Set([
   'NOVADA_PROXY_URL',
 ]);
 
+const ALLOWED_KEYS = Array.from(ALLOWED) as (keyof ConnectorKeys)[];
+
 const FILE = process.env.CREDENTIALS_FILE ?? join(process.cwd(), '.cardedge-credentials.json');
 
 function read(): ConnectorKeys {
@@ -75,6 +77,33 @@ export function resolveKey(key: keyof ConnectorKeys): string | undefined {
   if (stored?.trim()) return stored.trim();
   const fromEnv = process.env[key]?.trim();
   return fromEnv?.length ? fromEnv : undefined;
+}
+
+const SECRET_KEYS: (keyof ConnectorKeys)[] = [
+  'EBAY_CLIENT_SECRET',
+  'ETSY_API_KEY',
+  'SCRAPINGBEE_API_KEY',
+  'NOVADA_API_KEY',
+  'NOVADA_PROXY_URL',
+];
+
+/**
+ * Returns the configured keys with every secret masked. The connectors API
+ * echoes this back so the app can show "key saved" without ever handing a
+ * secret to a client (the endpoint is reachable from the public internet).
+ */
+export function maskedKeys(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ALLOWED_KEYS) {
+    const value = resolveKey(key);
+    if (!value) continue;
+    out[key] = SECRET_KEYS.includes(key)
+      ? `••••••••${value.slice(-4)}`
+      : value.length > 12
+        ? `${value.slice(0, 8)}…${value.slice(-4)}`
+        : value;
+  }
+  return out;
 }
 
 export function hasKey(key: keyof ConnectorKeys): boolean {

@@ -4,10 +4,21 @@ import { Grading, MarketplaceId } from '@/src/types';
 const TOKEN_URL = 'https://api.ebay.com/identity/v1/oauth2/token';
 const BROWSE_URL = 'https://api.ebay.com/buy/browse/v1/item_summary/search';
 const SCOPE = 'https://api.ebay.com/oauth/api_scope';
+// The Browse API defaults to EBAY_US, but sending it explicitly avoids a
+// "marketplace not supported" error on accounts with a different default.
+const MARKETPLACE_ID = 'EBAY_US';
 
 export interface EbayCredentials {
   clientId: string;
   clientSecret: string;
+}
+
+export interface EbayConnectionTest {
+  ok: boolean;
+  /** Human readable reason, safe to show in the app. */
+  message: string;
+  /** Number of live listings the credentials could actually retrieve. */
+  sampleCount: number;
 }
 
 export function ebayCredentialsFromEnv(env: Record<string, string | undefined>): EbayCredentials | null {
@@ -15,6 +26,74 @@ export function ebayCredentialsFromEnv(env: Record<string, string | undefined>):
   const clientSecret = env.EBAY_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) return null;
   return { clientId, clientSecret };
+}
+
+/**
+ * Verifies eBay credentials end to end: it exchanges them for an access token
+ * and runs one small Browse query. This tells the user straight away whether
+ * the App ID / Cert ID pair works, instead of only seeing an empty feed.
+ */
+export async function testEbayConnection(creds: EbayCredentials): Promise<EbayConnectionTest> {
+  let token: string;
+  try {
+    token = await accessToken(creds);
+  } catch (error) {
+    const status =
+      error instanceof Error && /\((\d+)\)/.test(error.message)
+        ? /\((\d+)\)/.exec(error.message)?.[1]
+        : undefined;
+    if (status === '401') {
+      return {
+        ok: false,
+        message: 'eBay rejected these credentials (401). Check the App ID and Cert ID.',
+        sampleCount: 0,
+      };
+    }
+    return {
+      ok: false,
+      message: `Could not reach eBay to sign in: ${error instanceof Error ? error.message : 'unknown error'}`,
+      sampleCount: 0,
+    };
+  }
+
+  try {
+    const params = new URLSearchParams({
+      q: 'sports trading card',
+      limit: '5',
+      filter: 'buyingOptions:{FIXED_PRICE}',
+    });
+    const res = await fetch(`${BROWSE_URL}?${params.toString()}`, {
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+        'x-ebay-c-marketplace-id': MARKETPLACE_ID,
+      },
+    });
+    if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    return {
+      ok: false,
+      message:
+        res.status === 403
+          ? `eBay signed in but denied the search (403). The keyset may need the Browse API enabled: ${body.slice(0, 120)}`
+          : `eBay search failed (${res.status}): ${body.slice(0, 120)}`,
+      sampleCount: 0,
+    };
+  }
+    const data = (await res.json()) as { itemSummaries?: unknown[] };
+    const count = data.itemSummaries?.length ?? 0;
+    return {
+      ok: true,
+      message: `eBay connected. The Browse API returned ${count} live listing${count === 1 ? '' : 's'}.`,
+      sampleCount: count,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: `eBay search failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+      sampleCount: 0,
+    };
+  }
 }
 
 let tokenCache: { token: string; expiresAt: number } | null = null;
@@ -100,7 +179,11 @@ export async function searchEbay(
   params.set('fieldgroups', 'ITEM_DETAILS');
 
   const res = await fetch(`${BROWSE_URL}?${params.toString()}`, {
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      'x-ebay-c-marketplace-id': MARKETPLACE_ID,
+    },
   });
   if (!res.ok) throw new Error(`eBay browse failed (${res.status})`);
 
