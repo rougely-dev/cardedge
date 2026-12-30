@@ -1,5 +1,6 @@
 import { gradingFromTitle } from '@/src/lib/adapters/live/scrape';
 import { DeviceItem, DeviceRawListing } from '@/src/lib/adapters/device/types';
+import { linkKindOf } from '@/src/lib/marketplaceLinks';
 import { MarketplaceId } from '@/src/types';
 
 /**
@@ -72,14 +73,7 @@ export function toRawListings(
  * True when the URL points at one specific listing rather than at a search
  * results page. Only an item link is a real link to the thing being bought.
  */
-export function linkKindOf(url: string): 'item' | 'search' {
-  if (!url) return 'search';
-  if (/ebay\.com\/itm/i.test(url)) return 'item';
-  if (/\/(item|items|listing|listings|product|products|itm|pm|auction)\//i.test(url)) {
-    return 'item';
-  }
-  return 'search';
-}
+export { linkKindOf };
 
 function hash(value: string): number {
   let h = 0;

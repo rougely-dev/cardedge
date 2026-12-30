@@ -677,6 +677,14 @@ function marketplaceSearchUrl(marketplace, terms) {
   if (!build) return `https://www.google.com/search?q=${encodeURIComponent(phrase(terms))}`;
   return build(terms);
 }
+function linkKindOf(url) {
+  if (!url) return "search";
+  if (/ebay\.com\/itm/i.test(url)) return "item";
+  if (/\/(item|items|listing|listings|product|products|itm|pm|auction)\//i.test(url)) {
+    return "item";
+  }
+  return "search";
+}
 
 // src/lib/mock.ts
 var SELLERS = [
@@ -1098,7 +1106,10 @@ async function searchEbay(creds, query, options = {}) {
       hasBackPhoto: false,
       listedAt: item.itemCreationDate ?? new Date(now).toISOString(),
       watchers: 0,
-      location: item.itemLocation?.country ?? ""
+      location: item.itemLocation?.country ?? "",
+      // The Browse API returns a real permalink for the individual item, so a
+      // live eBay row always links straight to the listing.
+      linkKind: "item"
     };
   });
 }
@@ -1695,7 +1706,8 @@ function toListing2(raw) {
     watchers: raw.watchers,
     location: raw.location,
     photoQuality: raw.photoQuality,
-    live: true
+    live: true,
+    linkKind: raw.linkKind ?? linkKindOf(raw.url)
   };
 }
 var LIVE_TTL_MS = Number(process.env.LIVE_CACHE_TTL_MS ?? 15 * 60 * 1e3);

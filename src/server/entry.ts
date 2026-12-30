@@ -5,6 +5,7 @@ import { identifyCard } from '@/src/lib/ai';
 import { MOCK_LISTINGS } from '@/src/lib/mock';
 import { scoreListing } from '@/src/lib/roi';
 import { buildHaystack, filterByQuery } from '@/src/lib/queryMatch';
+import { linkKindOf } from '@/src/lib/marketplaceLinks';
 import {
   ebayCredentialsFromEnv,
   EbayCredentials,
@@ -58,6 +59,7 @@ function toListing(raw: RawListing): Listing {
     location: raw.location,
     photoQuality: raw.photoQuality,
     live: true,
+    linkKind: raw.linkKind ?? linkKindOf(raw.url),
   };
 }
 

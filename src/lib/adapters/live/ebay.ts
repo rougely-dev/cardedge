@@ -213,6 +213,9 @@ export async function searchEbay(
       listedAt: item.itemCreationDate ?? new Date(now).toISOString(),
       watchers: 0,
       location: item.itemLocation?.country ?? '',
+      // The Browse API returns a real permalink for the individual item, so a
+      // live eBay row always links straight to the listing.
+      linkKind: 'item',
     };
   });
 }

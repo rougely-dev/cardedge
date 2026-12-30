@@ -29,6 +29,11 @@ export interface RawListing {
   listedAt: string;
   watchers: number;
   location: string;
+  /**
+   * 'item' when the URL points at the individual listing, 'search' when the
+   * marketplace only exposed a search results page.
+   */
+  linkKind?: 'item' | 'search';
 }
 
 /**
