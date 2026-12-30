@@ -15,6 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+      EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+      EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+      ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+      SCRAPINGBEE_API_KEY: ${{ secrets.SCRAPINGBEE_API_KEY }}
+      NOVADA_API_KEY: ${{ secrets.NOVADA_API_KEY }}
+      NOVADA_PROXY_URL: ${{ secrets.NOVADA_PROXY_URL }}
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +54,12 @@ jobs:
           done
           curl -sf http://127.0.0.1:5055/api/health
           curl -sf "http://127.0.0.1:5055/api/scan?marketplaces=mercari" -o /dev/null
+
+      # Render's free tier has an ephemeral disk, so credentials saved from the
+      # app are lost on the next deploy. This copies them into the service's
+      # environment variables, which do survive.
+      - name: Sync connector credentials into Render env vars
+        run: node scripts/sync-render-env.mjs
 
       - name: Trigger Render deploy hook
         if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}

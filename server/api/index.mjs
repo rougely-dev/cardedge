@@ -1614,9 +1614,18 @@ async function syncKeysToRender(keys) {
 // src/server/ingest.ts
 var MAX_LISTINGS = 400;
 var MAX_AGE_MS = 6 * 60 * 60 * 1e3;
+var MIN_MATCH_CONFIDENCE = 0.45;
+var ALLOWED_MARKETPLACES = new Set(MARKETPLACES.map((m) => m.id));
 var ingested = { at: 0, listings: [] };
 function toListing(item) {
   if (!item.title || !item.price || !item.url) return null;
+  if (!ALLOWED_MARKETPLACES.has(item.marketplace)) return null;
+  try {
+    const url = new URL(item.url);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  } catch {
+    return null;
+  }
   const match = identifyCard({
     title: item.title,
     description: item.description ?? item.title,
@@ -1624,6 +1633,7 @@ function toListing(item) {
     hasFrontPhoto: true,
     hasBackPhoto: false
   });
+  if (match.confidence < MIN_MATCH_CONFIDENCE) return null;
   return {
     id: `local_${item.marketplace}_${Buffer.from(item.url).toString("base64url").slice(0, 24)}`,
     marketplace: item.marketplace,

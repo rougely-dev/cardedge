@@ -279,7 +279,8 @@ export default function ConnectorsScreen() {
         </View>
         <Text style={styles.localNote}>
           The ingest token is the same value you set as INGEST_TOKEN in Render. Run it whenever you want a
-          fresh scan — the app shows those listings as LIVE.
+          fresh scan — the app shows those listings as LIVE. Without that token the server refuses pushed
+          listings, so nobody else can put invented rows into your feed.
         </Text>
       </View>
 

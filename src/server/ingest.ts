@@ -1,7 +1,8 @@
-import { Listing } from '@/src/types';
+import { Listing, MarketplaceId } from '@/src/types';
 import { scoreListing } from '@/src/lib/roi';
 import { identifyCard } from '@/src/lib/ai';
 import { isUsablePrice } from '@/src/constants/pricing';
+import { MARKETPLACES } from '@/src/constants/marketplaces';
 
 /**
  * Ingest for the local scanner.
@@ -31,11 +32,25 @@ export interface IngestPayload {
 const MAX_LISTINGS = 400;
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
+/** Only listings that match a known card well enough are worth showing. */
+const MIN_MATCH_CONFIDENCE = 0.45;
+
+/** The marketplaces a pushed listing may claim to come from. */
+const ALLOWED_MARKETPLACES = new Set<string>(MARKETPLACES.map((m) => m.id));
+
 /** Listings pushed by the local scanner, newest first. */
 let ingested: { at: number; listings: Listing[] } = { at: 0, listings: [] };
 
 function toListing(item: IngestPayload['listings'][number]): Listing | null {
   if (!item.title || !item.price || !item.url) return null;
+  if (!ALLOWED_MARKETPLACES.has(item.marketplace)) return null;
+  try {
+    // A listing link has to point at the marketplace it claims to come from.
+    const url = new URL(item.url);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  } catch {
+    return null;
+  }
 
   const match = identifyCard({
     title: item.title,
@@ -44,10 +59,11 @@ function toListing(item: IngestPayload['listings'][number]): Listing | null {
     hasFrontPhoto: true,
     hasBackPhoto: false,
   });
+  if (match.confidence < MIN_MATCH_CONFIDENCE) return null;
 
   return {
     id: `local_${item.marketplace}_${Buffer.from(item.url).toString('base64url').slice(0, 24)}`,
-    marketplace: item.marketplace as Listing['marketplace'],
+    marketplace: item.marketplace as MarketplaceId,
     title: item.title,
     description: item.description ?? item.title,
     price: item.price,

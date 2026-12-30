@@ -129,8 +129,15 @@ async function handleApi(req, res, url) {  const { scanAll, marketplaceCatalogue
     }
     const expected = process.env.INGEST_TOKEN?.trim();
     const provided = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim();
-    if (expected && provided !== expected) {
-      sendJson(res, 401, { error: 'Invalid ingest token' });
+    if (expected) {
+      if (provided !== expected) {
+        sendJson(res, 401, { error: 'Invalid ingest token' });
+        return true;
+      }
+    } else if (process.env.NODE_ENV === 'production') {
+      // In production an unauthenticated ingest would let anyone push invented
+      // listings into the live feed. Refuse instead of showing fake data.
+      sendJson(res, 503, { error: 'Ingest is disabled until INGEST_TOKEN is set on the server' });
       return true;
     }
     const raw = await readBody(req, INGEST_BODY_LIMIT);
